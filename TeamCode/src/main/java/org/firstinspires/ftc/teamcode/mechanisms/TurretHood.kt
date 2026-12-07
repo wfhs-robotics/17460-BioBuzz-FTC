@@ -8,9 +8,8 @@ import org.firstinspires.ftc.teamcode.core.Config
 class TurretHood : Mechanism {
     val hoodServo = NextServo(Config.hood.deviceName)
 
-    var targetPosition = 0.0
-    var manualOffset = 0.0
-
+    @JvmField var targetPosition = 0.0
+    @JvmField var manualOffset = 0.0
     val ANGLE_MIN = 0.0
     val ANGLE_MAX = 0.8
 

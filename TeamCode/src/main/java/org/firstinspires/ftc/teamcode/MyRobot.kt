@@ -3,13 +3,14 @@ package org.firstinspires.ftc.teamcode
 import com.pedropathing.follower.Follower
 import dev.nextftc.hardware.RobotController
 import dev.nextftc.robot.NextRobot
+import org.firstinspires.ftc.teamcode.pedro.Constants
 import org.firstinspires.ftc.teamcode.mechanisms.Drivetrain
 import org.firstinspires.ftc.teamcode.mechanisms.HiveManager
 import org.firstinspires.ftc.teamcode.mechanisms.Intake
 import org.firstinspires.ftc.teamcode.mechanisms.Shooter
 import org.firstinspires.ftc.teamcode.mechanisms.TurretHood
-import org.firstinspires.ftc.teamcode.pedro.Constants
 import org.firstinspires.ftc.teamcode.mechanisms.Indexer
+import org.firstinspires.ftc.teamcode.mechanisms.FlowerUnloader
 
 class MyRobot : NextRobot {
     val hiveManager by lazy { HiveManager() }
@@ -18,9 +19,10 @@ class MyRobot : NextRobot {
     val indexer by lazy { Indexer() }
     val turretHood by lazy { TurretHood() }
     val shooter by lazy { Shooter() }
+    val flowerUnloader by lazy { FlowerUnloader() }
 
     override val mechanisms by lazy {
-        setOf(hiveManager, intake, indexer, shooter, turretHood, drivetrain)
+        setOf(hiveManager, intake, indexer, shooter, turretHood, drivetrain, flowerUnloader)
     }
 
     private var _follower: Follower? = null

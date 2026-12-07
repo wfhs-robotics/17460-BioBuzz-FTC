@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.mechanisms
 
 import com.pedropathing.ivy.Command
 import dev.nextftc.hardware.actuators.NextMotor
-import dev.nextftc.hardware.sensors.NextColorDistanceSensor
 import dev.nextftc.robot.Mechanism
 import org.firstinspires.ftc.teamcode.core.Config
 import kotlin.math.abs
