@@ -14,6 +14,12 @@ class Drivetrain : Mechanism {
     val backLeft = NextMotor(Config.backLeft.deviceName)
     val backRight = NextMotor(Config.backRight.deviceName)
 
+    init {
+        frontRight.direction = NextMotor.Direction.FORWARD
+        frontLeft.direction = NextMotor.Direction.REVERSE
+        backRight.direction = NextMotor.Direction.FORWARD
+        backLeft.direction = NextMotor.Direction.REVERSE
+    }
     fun startDrive(gamepad: Gamepad) {
         mecanumDrive(frontLeft, frontRight, backLeft, backRight, gamepad).schedule()
     }

@@ -2,6 +2,8 @@ package org.firstinspires.ftc.teamcode.opmodes.teleop
 
 import com.pedropathing.ivy.commands.Commands
 import com.pedropathing.ivy.commands.Commands.instant
+import com.pedropathing.ivy.groups.Groups.parallel
+import com.pedropathing.math.Pose
 import dev.nextftc.robot.drive.scalar
 import dev.nextftc.robot.opmode.NextOpMode
 import dev.nextftc.robot.opmode.NextTeleop
@@ -21,6 +23,7 @@ private var minLoopTime = Double.MAX_VALUE
 private var lastTelemetryTime = 0.0
 private var startSystemTime = 0.toLong()
 private val zoneDetection = ZoneDetection()
+private var heldPose: Pose? = null
 
 
 @NextTeleop("MainTeleOp")
@@ -123,28 +126,37 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
 
         // Driver Controls
         driver.leftBumper.whileTrue(
-            Commands.infinite { scalar = 0.5 }.setEnd { scalar = 1.0 },
+            Commands.infinite { scalar = 0.3 }.setEnd { scalar = 1.0 },
         )
 
-        driver.rightTrigger.isOver(0.5).and(driver.leftTrigger.isOver(0.5))
-            .toggleOnTrue(instant { robot.follower.setPose(PoseManager.masterResetPose) })
+        driver.rightBumper.onTrue(
+            instant {
+                heldPose = robot.follower.pose()
+            }
+        )
 
-        driver.rightTrigger.isOver(0.5).and(driver.leftTrigger.isUnder(0.5))
-            .toggleOnTrue(instant { robot.follower.setPose(PoseManager.getResetPose(robot.follower.pose())) })
+        driver.rightBumper.whileTrue(
+            Commands.infinite {
+                heldPose?.let { robot.follower.hold(it) }
+            }.setEnd {
+                robot.follower.stop()
+                heldPose = null
+            }
+        )
+
+        //driver.rightTrigger.isOver(0.5).and(driver.leftTrigger.isOver(0.5))
+        //    .toggleOnTrue(instant { robot.follower.setPose(PoseManager.masterResetPose) })
+        //
+        //driver.rightTrigger.isOver(0.5).and(driver.leftTrigger.isUnder(0.5))
+        //   .toggleOnTrue(instant { robot.follower.setPose(PoseManager.getResetPose(robot.follower.pose())) })
 
         // Operator Controls
 
-        operator.rightBumper.whileTrue(robot.intake.intake())
-        operator.rightBumper.whileFalse(robot.intake.stop())
+        operator.rightBumper.whileTrue(parallel(robot.intake.intake(), robot.indexer.feed()))
+        operator.rightBumper.whileFalse(parallel(robot.intake.stop(), robot.indexer.stop()))
 
-        operator.leftBumper.whileTrue(robot.intake.outtake())
-        operator.leftBumper.whileFalse(robot.intake.stop())
-
-        operator.a.whileTrue(robot.indexer.feed())
-        operator.a.whileFalse(robot.indexer.stop())
-
-        operator.b.whileTrue(robot.indexer.reverse())
-        operator.b.whileFalse(robot.indexer.stop())
+        operator.leftBumper.whileTrue(parallel(robot.intake.outtake(), robot.indexer.reverse()))
+        operator.leftBumper.whileFalse(parallel(robot.intake.stop(), robot.indexer.stop()))
 
         operator.dpadUp.onTrue(instant { robot.shooter.adjustManualOffset(10.0) })
         operator.dpadDown.onTrue(instant { robot.shooter.adjustManualOffset(-10.0) })

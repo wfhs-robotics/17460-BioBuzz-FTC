@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.utils
 
 import com.pedropathing.math.Vector
 import org.firstinspires.ftc.teamcode.MyRobot
+import org.firstinspires.ftc.teamcode.core.Dimensions
 import kotlin.math.pow
 import kotlin.math.sqrt
 
@@ -36,8 +37,9 @@ object BiLinearShooter {
         velocity: Vector,
         hiveOnRight: Boolean
     ): ShotParameters {
-        // Assumes your shot data uses signed x coordinates around x = 0.
-        val shotX = if (hiveOnRight) x else -x
+
+        val shotX = x
+        val shotY = if (hiveOnRight) y else Dimensions.fieldLength - y
 
         val velocityOffset = if (velocity.magnitude() > EPSILON) {
             velocity.normalized().times(velocity.magnitude() * zoneProjectionLookahead)
@@ -45,12 +47,13 @@ object BiLinearShooter {
             Vector(0.0, 0.0)
         }
 
-        projectedX = shotX + if (hiveOnRight) {
-            velocityOffset.elements[0]
+        projectedX = shotX + velocityOffset.elements[0]
+
+        projectedY = shotY + if (hiveOnRight) {
+            velocityOffset.elements[1]
         } else {
-            -velocityOffset.elements[0]
+            -velocityOffset.elements[1]
         }
-        projectedY = y + velocityOffset.elements[1]
 
         val distances = shotData.map { point ->
             val dx = projectedX - point.x

@@ -25,10 +25,10 @@ public class Constants {
                 c.backRightName.set("backRightMotor");
 
                 // Verify these using the Mecanum tuner.
-                c.frontLeftDirection.set(DcMotorSimple.Direction.FORWARD);
-                c.backLeftDirection.set(DcMotorSimple.Direction.FORWARD);
-                c.frontRightDirection.set(DcMotorSimple.Direction.REVERSE);
-                c.backRightDirection.set(DcMotorSimple.Direction.REVERSE);
+                c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+                c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+                c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
+                c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
 
                 c.manualBrakeMode.set(true);
             });
@@ -39,13 +39,13 @@ public class Constants {
                 c.name.set("pinpoint");
 
                 // Temporary values: replace with Pinpoint tuner results.
-                c.xPodOffset.set(0.0);
-                c.yPodOffset.set(0.0);
+                c.xPodOffset.set(0.5506278961662232);
+                c.yPodOffset.set(-6.653840072511688);
 
                 c.xPodDirection.set(
-                        GoBildaPinpointDriver.EncoderDirection.FORWARD);
+                        GoBildaPinpointDriver.EncoderDirection.REVERSED);
                 c.yPodDirection.set(
-                        GoBildaPinpointDriver.EncoderDirection.FORWARD);
+                        GoBildaPinpointDriver.EncoderDirection.REVERSED);
             });
 
     public static ForesightConfig foresightConfig =
