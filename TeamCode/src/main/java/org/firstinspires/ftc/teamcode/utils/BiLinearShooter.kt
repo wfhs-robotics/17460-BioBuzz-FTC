@@ -78,6 +78,6 @@ object BiLinearShooter {
 
     fun applyShot(params: ShotParameters, robot: MyRobot) {
         robot.turretHood.setTargetPosition(params.angle)
-        robot.shooter.setTargetSpeed(params.velocity + robot.shooter.manualOffset)
+        //robot.shooter.setTargetSpeed(params.velocity + robot.shooter.manualOffset)
     }
 }

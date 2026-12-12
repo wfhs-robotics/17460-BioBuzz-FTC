@@ -13,15 +13,16 @@ class Intake : Mechanism {
         get() = abs(intakeMotor.throttle) > 0.1
 
     init {
-        intakeMotor.direction = NextMotor.Direction.FORWARD
+        intakeMotor.direction = NextMotor.Direction.REVERSE
+        intakeMotor.zeroPowerBehavior = NextMotor.ZeroPowerBehavior.FLOAT
     }
 
     fun intake(): Command = infinite {
-        intakeMotor.throttle = 1.0
+        intakeMotor.throttle = 0.5
     }.requiring(this)
 
     fun outtake(): Command = infinite {
-        intakeMotor.throttle = -1.0
+        intakeMotor.throttle = -0.5
     }.requiring(this)
 
     fun stop(): Command = instant {

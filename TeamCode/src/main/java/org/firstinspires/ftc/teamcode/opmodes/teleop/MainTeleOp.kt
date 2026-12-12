@@ -8,6 +8,8 @@ import dev.nextftc.robot.drive.scalar
 import dev.nextftc.robot.opmode.NextOpMode
 import dev.nextftc.robot.opmode.NextTeleop
 import dev.nextftc.robot.triggers.CommandGamepad
+import dev.nextftc.units.degreesPerSecond
+import dev.nextftc.units.rotationsPerMinute
 import org.firstinspires.ftc.teamcode.MyRobot
 import org.firstinspires.ftc.teamcode.core.PoseManager
 import org.firstinspires.ftc.teamcode.opmodes.OpModeStorage
@@ -46,6 +48,7 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         logger = RobotLogger()
         startSystemTime = System.currentTimeMillis()
         robot.drivetrain.startDrive(gamepad1)
+        robot.turretHood.setTargetPosition(0.0)
     }
 
     override fun periodic() {
@@ -68,33 +71,33 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         robot.hiveManager.hiveOnRight = robot.follower.pose().y() <= 72.0
 
         val pose = robot.follower.pose()
-        val inShootingZone =
-            zoneDetection.poseInTriangle(pose, zoneDetection.scaledCloseShootingZone) ||
-                    zoneDetection.poseInTriangle(pose, zoneDetection.scaledFarShootingZone)
+        //val inShootingZone =
+        //zoneDetection.poseInTriangle(pose, zoneDetection.scaledCloseShootingZone) ||
+        //            zoneDetection.poseInTriangle(pose, zoneDetection.scaledFarShootingZone)
 
-        if (inShootingZone) {
-            val shot = BiLinearShooter.getShot(
-                pose.x(),
-                pose.y(),
-                robot.follower.velocity().toVector(),
-                robot.hiveManager.hiveOnRight
-            )
-            BiLinearShooter.applyShot(shot, robot)
-    }
+        //if (inShootingZone) {
+        //    val shot = BiLinearShooter.getShot(
+        //        pose.x(),
+        //        pose.y(),
+        //        robot.follower.velocity().toVector(),
+        //        robot.hiveManager.hiveOnRight
+        //    )
+        //    BiLinearShooter.applyShot(shot, robot)
+    //}
         if (now - lastTelemetryTime > TELEMETRY_INTERVAL) {
             lastTelemetryTime = now
-            val rpm = robot.shooter.motor.encoderVelocity.magnitude * 60.0 / (2.0 * Math.PI)
+            val RPM = robot.shooter.motor.encoderVelocity.magnitude.rotationsPerMinute
 
             telemetry.addData("Robot Pos", robot.follower.pose())
 
-            telemetry.addData("Shooter RPM", rpm)
+            telemetry.addData("Shooter RPM", RPM)
 
             telemetry.addData("Loop Time", "%.2f ms".format(loopTime))
             telemetry.addData("Min Loop Time", "%.2f ms".format(minLoopTime))
             telemetry.addData("Max Loop Time", "%.2f ms".format(maxLoopTime))
             telemetry.addData("Target Pos", robot.hiveManager.getTargetPose())
 
-            telemetry.addData("Shooter target", robot.shooter.targetVelocity)
+            telemetry.addData("Shooter target", RPM)
             telemetry.addData("Hood target", robot.turretHood.targetPosition)
 
             telemetry.addData("Loop Hz", "%.2f".format(1000.0 / loopTime))
@@ -107,7 +110,7 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
                 robot.follower.pose().heading(),
                 BiLinearShooter.projectedX,
                 BiLinearShooter.projectedY,
-                robot.shooter.targetVelocity,
+                robot.shooter.motor.encoderVelocity.magnitude,
                 robot.shooter.motor.encoderVelocity.magnitude,
                 robot.shooter.motor.throttle
             )
@@ -152,14 +155,21 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
 
         // Operator Controls
 
-        operator.rightBumper.whileTrue(parallel(robot.intake.intake(), robot.indexer.feed()))
-        operator.rightBumper.whileFalse(parallel(robot.intake.stop(), robot.indexer.stop()))
+        operator.rightBumper.onTrue(parallel(robot.intake.intake(), robot.indexer.feed()))
+        operator.rightBumper.onFalse(parallel(robot.intake.stop(), robot.indexer.stop()))
 
-        operator.leftBumper.whileTrue(parallel(robot.intake.outtake(), robot.indexer.reverse()))
-        operator.leftBumper.whileFalse(parallel(robot.intake.stop(), robot.indexer.stop()))
+        operator.leftBumper.onTrue(parallel(robot.intake.outtake(), robot.indexer.reverse()))
+        operator.leftBumper.onFalse(parallel(robot.intake.stop(), robot.indexer.stop()))
 
-        operator.dpadUp.onTrue(instant { robot.shooter.adjustManualOffset(10.0) })
-        operator.dpadDown.onTrue(instant { robot.shooter.adjustManualOffset(-10.0) })
+        operator.dpadDown.onTrue(instant { robot.flowerUnloader.lower() })
+        operator.dpadUp.onTrue(instant { robot.flowerUnloader.lift() })
+
+        operator.x.onTrue(parallel(robot.indexer.feed(), robot.intake.intake(), robot.gate.open()))
+        operator.x.onFalse(parallel(robot.indexer.stop(), robot.intake.stop(), robot.gate.close()))
+
+        operator.a.onTrue(robot.shooter.shoot())
+        operator.b.onTrue(robot.shooter.stop())
+
         operator.dpadRight.onTrue(instant { robot.turretHood.adjustManualOffset(0.05) })
         operator.dpadLeft.onTrue(instant { robot.turretHood.adjustManualOffset(-0.05) })
     }

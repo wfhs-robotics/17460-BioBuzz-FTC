@@ -9,10 +9,9 @@ import kotlin.math.abs
 
 class Indexer : Mechanism {
     private val indexer = NextMotor(Config.indexer.deviceName)
-    private val indexerServo = NextServo(Config.indexerServo.deviceName)
 
-    @JvmField var feedPower = 1.0
-    @JvmField var reversePower = -1.0
+    @JvmField var feedPower = 0.5
+    @JvmField var reversePower = -0.5
 
 
 
@@ -22,6 +21,7 @@ class Indexer : Mechanism {
 
     init {
         indexer.direction = NextMotor.Direction.FORWARD
+        indexer.zeroPowerBehavior = NextMotor.ZeroPowerBehavior.FLOAT
     }
     fun feed(): Command = infinite {
         indexer.throttle = feedPower
@@ -33,13 +33,5 @@ class Indexer : Mechanism {
 
     fun stop(): Command = instant {
         indexer.throttle = 0.0
-    }.requiring(this)
-
-    fun indexStop(): Command = instant {
-        indexerServo.position = 0.0
-    }.requiring(this)
-
-    fun indexGo(): Command = instant {
-        indexerServo.position = 0.5
     }.requiring(this)
 }

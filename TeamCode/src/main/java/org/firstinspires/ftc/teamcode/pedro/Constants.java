@@ -50,7 +50,8 @@ public class Constants {
 
     public static ForesightConfig foresightConfig =
             new ForesightConfig(c -> {
-                // Temporary starter controller values.
+                c.velocityConstraint.set(0.1);
+
                 Controller primaryForward = Controller.proportional(0.3);
                 Controller secondaryForward = Controller.proportional(0.1);
                 Controller primaryStrafe = Controller.proportional(0.3);

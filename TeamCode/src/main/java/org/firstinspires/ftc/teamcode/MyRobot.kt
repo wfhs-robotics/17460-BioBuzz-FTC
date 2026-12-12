@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.mechanisms.Shooter
 import org.firstinspires.ftc.teamcode.mechanisms.TurretHood
 import org.firstinspires.ftc.teamcode.mechanisms.Indexer
 import org.firstinspires.ftc.teamcode.mechanisms.FlowerUnloader
+import org.firstinspires.ftc.teamcode.mechanisms.Gate
 
 class MyRobot : NextRobot {
     val hiveManager by lazy { HiveManager() }
@@ -20,9 +21,10 @@ class MyRobot : NextRobot {
     val turretHood by lazy { TurretHood() }
     val shooter by lazy { Shooter() }
     val flowerUnloader by lazy { FlowerUnloader() }
+    val gate by lazy { Gate() }
 
     override val mechanisms by lazy {
-        setOf(hiveManager, intake, indexer, shooter, turretHood, drivetrain, flowerUnloader)
+        setOf(hiveManager, intake, indexer, shooter, turretHood, drivetrain, flowerUnloader, gate)
     }
 
     private var _follower: Follower? = null

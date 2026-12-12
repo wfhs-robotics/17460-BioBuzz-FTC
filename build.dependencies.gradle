@@ -22,11 +22,12 @@ dependencies {
 
     implementation 'com.pedropathing.ivy:pedro:1.1.1'
 
-    implementation 'dev.nextftc.v2:control:0.3.0'
-    implementation 'dev.nextftc.v2:hardware:0.3.0'
-    implementation 'dev.nextftc.v2:robot:0.3.0'
+    implementation 'dev.nextftc.v2:control:0.4.0'
+    implementation 'dev.nextftc.v2:hardware:0.4.0'
+    implementation 'dev.nextftc.v2:robot:0.4.0'
 
     implementation "dev.frozenmilk.sinister:Sloth:0.3.2"
+    implementation 'com.acmerobotics.slothboard:dashboard:0.3.2+0.6.0'
 
     implementation 'dev.ftcautotune.FtcAutoTune:pidautotuner-core:v1.4.3'
     implementation 'dev.ftcautotune.FtcAutoTune:pidautotuner-ftc:v1.4.3'

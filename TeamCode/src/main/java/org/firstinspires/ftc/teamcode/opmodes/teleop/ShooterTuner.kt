@@ -17,14 +17,14 @@ class ShooterTuner(val myRobot: MyRobot) : NextOpMode(myRobot) {
         driver.dpadUp.onTrue(instant { targetVel += 50.0 })
         driver.dpadDown.onTrue(instant { targetVel -= 50.0 })
 
-        driver.a.onTrue(myRobot.shooter.spinAtSpeed(targetVel))
+        //driver.a.onTrue(myRobot.shooter.spinAtSpeed(targetVel))
         driver.b.onTrue(myRobot.shooter.stop())
     }
 
     override fun periodic() {
-        if (myRobot.shooter.active) {
-            myRobot.shooter.targetVelocity = targetVel
-        }
+        //if (myRobot.shooter.active) {
+        //    myRobot.shooter.targetVelocity = targetVel
+        //}
 
         val currentVelocity = myRobot.shooter.motor.encoderVelocity.magnitude
         val power = myRobot.shooter.motor.throttle

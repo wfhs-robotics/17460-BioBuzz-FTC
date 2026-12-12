@@ -29,7 +29,7 @@ class BlueAuto(val robot: MyRobot) : NextOpMode(robot) {
     private var _follower: Follower? = null
     private val p: PoseFactory = PoseFactory.degrees()
 
-    private val startPose: Pose? = p.of(24.0, 24.0, 90.0)
+    private val startPose: Pose? = p.of(84.0, 136.0, 270.0)
     val follower: Follower
         get() {
             if (_follower == null) {

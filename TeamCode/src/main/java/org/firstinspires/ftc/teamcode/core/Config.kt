@@ -12,7 +12,8 @@ enum class Config(val deviceName: String) {
     // Servo
     flowerUnloader1("flowerUnloader1Servo"),
     flowerUnloader2("flowerUnloader2Servo"),
-    indexerServo("indexerServo"),
+
+    gateServo("gateServo"),
     // Turret
     launcher("launchMotor"),
     hood("hoodServo"),
