@@ -4,35 +4,50 @@ import com.pedropathing.ivy.commands.Commands.instant
 import dev.nextftc.robot.opmode.NextOpMode
 import dev.nextftc.robot.opmode.NextTeleop
 import dev.nextftc.robot.triggers.CommandGamepad
+import dev.nextftc.units.RotationsPerMinute
 import org.firstinspires.ftc.teamcode.MyRobot
 
 @NextTeleop(name = "Shooter Test & Tune")
 class ShooterTuner(val myRobot: MyRobot) : NextOpMode(myRobot) {
 
-    private var targetVel = 1600.0
+    private var targetVel = 1800.0
+    private var active = false
 
     override fun start() {
         val driver = CommandGamepad(gamepad1)
 
-        driver.dpadUp.onTrue(instant { targetVel += 50.0 })
-        driver.dpadDown.onTrue(instant { targetVel -= 50.0 })
+        driver.dpadUp.onTrue(instant {
+            targetVel += 50.0
+            if (active) myRobot.shooter.setTargetSpeed(targetVel)
+        })
+        driver.dpadDown.onTrue(instant {
+            targetVel -= 50.0
+            if (active) myRobot.shooter.setTargetSpeed(targetVel)
+        })
 
-        //driver.a.onTrue(myRobot.shooter.spinAtSpeed(targetVel))
-        driver.b.onTrue(myRobot.shooter.stop())
+        driver.a.onTrue(instant {
+            active = true
+            myRobot.shooter.setTargetSpeed(targetVel)
+        })
+        driver.b.onTrue(instant {
+            active = false
+            myRobot.shooter.stop().schedule()
+        })
     }
 
     override fun periodic() {
-        //if (myRobot.shooter.active) {
-        //    myRobot.shooter.targetVelocity = targetVel
-        //}
+        val currentVelocity = myRobot.shooter.shooterMotor.encoderVelocity.into(RotationsPerMinute)
+        val power = myRobot.shooter.shooterMotor.throttle
 
-        val currentVelocity = myRobot.shooter.motor.encoderVelocity.magnitude
-        val power = myRobot.shooter.motor.throttle
-
-        telemetry.addData("Target Velocity", targetVel)
-        telemetry.addData("Current Velocity", currentVelocity)
-        telemetry.addData("Error", targetVel - currentVelocity)
+        telemetry.addData("Active", active)
+        telemetry.addData("Target Velocity (RPM)", targetVel)
+        telemetry.addData("Current Velocity (RPM)", "%.1f".format(currentVelocity))
+        telemetry.addData("Error (RPM)", "%.1f".format(targetVel - currentVelocity))
         telemetry.addData("Motor Power", "%.3f".format(power))
         telemetry.update()
+    }
+
+    override fun end() {
+        myRobot.shooter.stop().schedule()
     }
 }

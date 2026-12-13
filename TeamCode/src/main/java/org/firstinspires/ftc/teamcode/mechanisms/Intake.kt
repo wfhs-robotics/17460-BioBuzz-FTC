@@ -17,11 +17,11 @@ class Intake : Mechanism {
         intakeMotor.zeroPowerBehavior = NextMotor.ZeroPowerBehavior.FLOAT
     }
 
-    fun intake(): Command = infinite {
+    fun intake(): Command = instant {
         intakeMotor.throttle = 0.5
     }.requiring(this)
 
-    fun outtake(): Command = infinite {
+    fun outtake(): Command = instant {
         intakeMotor.throttle = -0.5
     }.requiring(this)
 

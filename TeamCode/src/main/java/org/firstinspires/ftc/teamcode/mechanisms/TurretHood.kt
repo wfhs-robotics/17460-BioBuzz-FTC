@@ -10,16 +10,18 @@ class TurretHood : Mechanism {
 
     @JvmField var targetPosition = 0.0
     @JvmField var manualOffset = 0.0
-    val ANGLE_MIN = 0.0
-    val ANGLE_MAX = 0.8
+    val ANGLE_MAX = 0.0 // Highest angle (servo pos 0.0)
+    val ANGLE_MIN = 0.8 // Lowest angle (servo pos 0.8)
+
+    private fun clampServoPos(pos: Double): Double = pos.coerceIn(ANGLE_MAX, ANGLE_MIN)
 
     fun update(): Command = instant {
-        hoodServo.position = (targetPosition + manualOffset).coerceIn(ANGLE_MIN, ANGLE_MAX)
+        hoodServo.position = clampServoPos(targetPosition + manualOffset)
     }
 
     fun toPos(pos: Double): Command = instant {
-        targetPosition = pos
-        hoodServo.position = (targetPosition + manualOffset).coerceIn(ANGLE_MIN, ANGLE_MAX)
+        targetPosition = clampServoPos(pos)
+        hoodServo.position = clampServoPos(targetPosition + manualOffset)
     }
 
     fun angleUp() = toPos(ANGLE_MAX)
@@ -28,14 +30,13 @@ class TurretHood : Mechanism {
     fun angleVeryMid() = toPos(0.58)
 
     fun adjustAngle(adj: Double) {
-        targetPosition = (targetPosition + adj).coerceIn(ANGLE_MIN, ANGLE_MAX)
-        hoodServo.position = (targetPosition + manualOffset).coerceIn(ANGLE_MIN, ANGLE_MAX)
+        targetPosition = clampServoPos(targetPosition + adj)
+        hoodServo.position = clampServoPos(targetPosition + manualOffset)
     }
 
     fun setTargetPosition(position: Double) {
-        targetPosition = position.coerceIn(ANGLE_MIN, ANGLE_MAX)
-        hoodServo.position = (targetPosition + manualOffset)
-            .coerceIn(ANGLE_MIN, ANGLE_MAX)
+        targetPosition = clampServoPos(position)
+        hoodServo.position = clampServoPos(targetPosition + manualOffset)
     }
 
     fun adjustManualOffset(change: Double) {

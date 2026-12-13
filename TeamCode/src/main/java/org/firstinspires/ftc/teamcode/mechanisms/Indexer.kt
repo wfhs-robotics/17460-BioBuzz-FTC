@@ -23,11 +23,11 @@ class Indexer : Mechanism {
         indexer.direction = NextMotor.Direction.FORWARD
         indexer.zeroPowerBehavior = NextMotor.ZeroPowerBehavior.FLOAT
     }
-    fun feed(): Command = infinite {
+    fun feed(): Command = instant {
         indexer.throttle = feedPower
     }.requiring(this)
 
-    fun reverse(): Command = infinite {
+    fun reverse(): Command = instant {
         indexer.throttle = reversePower
     }.requiring(this)
 

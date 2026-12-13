@@ -7,83 +7,86 @@ import kotlin.math.sqrt
 class ZoneDetection {
     private val radius = 10.0
 
-    val closeShootingZone = Triangle(
-        Point(0.0, 144.0),
-        Point(144.0, 144.0),
-        Point(72.0, 72.0)
+    // Full Field Blue Shooting Zone
+    val blueShootingZone = Quadrilateral(
+        Point(30.0, 141.5),
+        Point(141.5, 141.5),
+        Point(141.5, 60.0),
+        Point(30.0, 60.0)
     )
 
-    val farShootingZone = Triangle(
-        Point(42.25, 0.0),
-        Point(72.0, 29.75),
-        Point(101.75, 0.0)
+    // Full Field Red Shooting Zone (mirrored out of 141.5)
+    val redShootingZone = Quadrilateral(
+        Point(0.0, 81.5),
+        Point(111.5, 81.5),
+        Point(111.5, 0.0),
+        Point(0.0, 0.0)
     )
 
-    val scaledCloseShootingZone = expandTriangle(closeShootingZone, radius)
-    val scaledFarShootingZone = expandTriangle(farShootingZone, radius)
+    // 4 Auto Shooting Poses (Blue Side)
+    val blueAutoShootingZone = Quadrilateral(
+        Point(84.0, 136.0),
+        Point(84.0, 130.0),
+        Point(82.0, 32.0),
+        Point(82.0, 8.0)
+    )
 
-    fun signedArea(a: Point, b: Point, c: Point) = abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y))
+    // 4 Auto Shooting Poses (Red Side - mirrored out of 141.5)
+    val redAutoShootingZone = Quadrilateral(
+        Point(57.5, 5.5),
+        Point(57.5, 11.5),
+        Point(59.5, 109.5),
+        Point(59.5, 133.5)
+    )
 
-    fun poseInTriangle(pose: Pose, triangle: Triangle): Boolean {
-        val point = Point(pose.x(), pose.y())
+    /**
+     * Point-in-Polygon check (Ray Casting algorithm).
+     * Works for any 4-point quadrilateral or polygon zone.
+     */
+    fun poseInPolygon(pose: Pose, polygon: List<Point>): Boolean {
+        val px = pose.x()
+        val py = pose.y()
+        var inside = false
+        var j = polygon.size - 1
+        for (i in polygon.indices) {
+            val xi = polygon[i].x
+            val yi = polygon[i].y
+            val xj = polygon[j].x
+            val yj = polygon[j].y
 
-        val s1 = signedArea(triangle.pointA, triangle.pointB, point)
-        val s2 = signedArea(triangle.pointB, triangle.pointC, point)
-        val s3 = signedArea(triangle.pointC, triangle.pointA, point)
-        val totalArea = signedArea(triangle.pointA, triangle.pointB, triangle.pointC)
-
-        return abs(s1 + s2 + s3 - totalArea) <= 0.001
+            val intersect = ((yi > py) != (yj > py)) &&
+                    (px < (xj - xi) * (py - yi) / (yj - yi) + xi)
+            if (intersect) inside = !inside
+            j = i
+        }
+        return inside
     }
 
-    fun expandTriangle(triangle: Triangle, r: Double): Triangle {
-        fun getOutwardNormal(p1: Point, p2: Point, pCenter: Point): Point {
-            val dx = p2.x - p1.x
-            val dy = p2.y - p1.y
-            val len = sqrt(dx * dx + dy * dy)
+    fun getShootingZonePoints(isRedAlliance: Boolean): List<Point> {
+        val zone = if (isRedAlliance) redShootingZone else blueShootingZone
+        return listOf(zone.p1, zone.p2, zone.p3, zone.p4)
+    }
 
-            var nx = -dy / len
-            var ny = dx / len
+    fun poseInQuad(pose: Pose, quad: Quadrilateral): Boolean {
+        return poseInPolygon(pose, listOf(quad.p1, quad.p2, quad.p3, quad.p4))
+    }
 
-            val mx = (p1.x + p2.x) / 2.0
-            val my = (p1.y + p2.y) / 2.0
+    /**
+     * Checks if the robot is inside the shooting zone for the active alliance.
+     */
+    fun isPoseInShootingZone(pose: Pose, isRedAlliance: Boolean): Boolean {
+        return poseInPolygon(pose, getShootingZonePoints(isRedAlliance))
+    }
 
-            val vx = mx - pCenter.x
-            val vy = my - pCenter.y
-
-            if (nx * vx + ny * vy < 0) {
-                nx = -nx
-                ny = -ny
-            }
-            return Point(nx, ny)
-        }
-
-        val center = Point(
-            (triangle.pointA.x + triangle.pointB.x + triangle.pointC.x) / 3.0,
-            (triangle.pointA.y + triangle.pointB.y + triangle.pointC.y) / 3.0
-        )
-
-        val nAB = getOutwardNormal(triangle.pointA, triangle.pointB, center)
-        val nBC = getOutwardNormal(triangle.pointB, triangle.pointC, center)
-        val nCA = getOutwardNormal(triangle.pointC, triangle.pointA, center)
-
-        fun offsetVertex(p: Point, n1: Point, n2: Point): Point {
-            val d1 = n1.x * (p.x + r * n1.x) + n1.y * (p.y + r * n1.y)
-            val d2 = n2.x * (p.x + r * n2.x) + n2.y * (p.y + r * n2.y)
-
-            val det = n1.x * n2.y - n1.y * n2.x
-            val newX = (d1 * n2.y - n1.y * d2) / det
-            val newY = (n1.x * d2 - d1 * n2.x) / det
-
-            return Point(newX, newY)
-        }
-
-        val newA = offsetVertex(triangle.pointA, nCA, nAB)
-        val newB = offsetVertex(triangle.pointB, nAB, nBC)
-        val newC = offsetVertex(triangle.pointC, nBC, nCA)
-
-        return Triangle(newA, newB, newC)
+    /**
+     * Checks if the robot is inside the 4-pose auto shooting zone for the active alliance.
+     */
+    fun isPoseInAutoShootingZone(pose: Pose, isRedAlliance: Boolean): Boolean {
+        val zone = if (isRedAlliance) redAutoShootingZone else blueAutoShootingZone
+        return poseInQuad(pose, zone)
     }
 }
 
+data class Quadrilateral(val p1: Point, val p2: Point, val p3: Point, val p4: Point)
 data class Triangle(val pointA: Point, val pointB: Point, val pointC: Point)
 data class Point(val x: Double, val y: Double)

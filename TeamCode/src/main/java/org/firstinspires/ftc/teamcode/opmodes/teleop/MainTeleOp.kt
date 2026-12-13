@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes.teleop
 
+import com.pedropathing.api.PoseFactory
 import com.pedropathing.ivy.commands.Commands
 import com.pedropathing.ivy.commands.Commands.instant
 import com.pedropathing.ivy.groups.Groups.parallel
@@ -8,7 +9,7 @@ import dev.nextftc.robot.drive.scalar
 import dev.nextftc.robot.opmode.NextOpMode
 import dev.nextftc.robot.opmode.NextTeleop
 import dev.nextftc.robot.triggers.CommandGamepad
-import dev.nextftc.units.degreesPerSecond
+import dev.nextftc.units.RotationsPerMinute
 import dev.nextftc.units.rotationsPerMinute
 import org.firstinspires.ftc.teamcode.MyRobot
 import org.firstinspires.ftc.teamcode.core.PoseManager
@@ -27,11 +28,71 @@ private var startSystemTime = 0.toLong()
 private val zoneDetection = ZoneDetection()
 private var heldPose: Pose? = null
 
-
-@NextTeleop("MainTeleOp")
+@NextTeleop("MainTeleOp", "TeleOp")
 class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
 
+    private enum class StartPoseChoice(val label: String) {
+        DEFAULT("Auto End / Default"),
+        FAR_BLUE("FarBlueAuto Start"),
+        FAR_RED("FarRedAuto Start")
+    }
+
+    private val poseFactory = PoseFactory.degrees()
+    private val farBlueStartPose = poseFactory.of(84.0, 136.0, 270.0)
+    private val farRedStartPose = poseFactory.of(57.5, 5.5, 90.0)
+
+    private var startPoseChoice = StartPoseChoice.DEFAULT
+    private var prevX = false
+    private var prevB = false
+    private var prevY = false
+    private var prevA = false
+
     private var logger: RobotLogger? = null
+
+    private fun getSelectedStartPose(): Pose {
+        return when (startPoseChoice) {
+            StartPoseChoice.DEFAULT -> OpModeStorage.autonomousEndPose ?: PoseManager.masterResetPose
+            StartPoseChoice.FAR_BLUE -> farBlueStartPose
+            StartPoseChoice.FAR_RED -> farRedStartPose
+        }
+    }
+
+    override fun disabledPeriodic() {
+        val xPressed = gamepad1.x
+        val bPressed = gamepad1.b
+        val yPressed = gamepad1.y
+        val aPressed = gamepad1.a
+
+        if (xPressed && !prevX) {
+            startPoseChoice = StartPoseChoice.FAR_BLUE
+            PoseManager.redAlliance = false
+        }
+        if (bPressed && !prevB) {
+            startPoseChoice = StartPoseChoice.FAR_RED
+            PoseManager.redAlliance = true
+        }
+        if (yPressed && !prevY) {
+            startPoseChoice = StartPoseChoice.DEFAULT
+        }
+        if (aPressed && !prevA) {
+            PoseManager.redAlliance = !PoseManager.redAlliance
+        }
+
+        prevX = xPressed
+        prevB = bPressed
+        prevY = yPressed
+        prevA = aPressed
+
+        val selectedPose = getSelectedStartPose()
+        robot.follower.setPose(selectedPose)
+        robot.updateFollower()
+
+        telemetry.addData("Alliance (BACK to toggle)", if (PoseManager.redAlliance) "RED" else "BLUE")
+        telemetry.addData("Start Pose Choice", startPoseChoice.label)
+        telemetry.addData("Selected Pose", selectedPose)
+        telemetry.addLine("X: FarBlue Start | B: FarRed Start | Y: Auto End/Default")
+        telemetry.update()
+    }
 
     override fun start() {
         robot.updateFollower()
@@ -41,9 +102,7 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         minLoopTime = Double.MAX_VALUE
         lastTelemetryTime = 0.0
 
-        robot.follower.setPose(
-            OpModeStorage.autonomousEndPose ?: PoseManager.masterResetPose
-        )
+        robot.follower.setPose(getSelectedStartPose())
         buildDriverControls()
         logger = RobotLogger()
         startSystemTime = System.currentTimeMillis()
@@ -68,38 +127,32 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
 
         robot.updateFollower()
 
-        robot.hiveManager.hiveOnRight = robot.follower.pose().y() <= 72.0
+        //robot.hiveManager.hiveOnRight = robot.follower.pose().y() <= 70.75
 
         val pose = robot.follower.pose()
-        //val inShootingZone =
-        //zoneDetection.poseInTriangle(pose, zoneDetection.scaledCloseShootingZone) ||
-        //            zoneDetection.poseInTriangle(pose, zoneDetection.scaledFarShootingZone)
+        val inShootingZone = zoneDetection.isPoseInShootingZone(pose, PoseManager.redAlliance)
 
-        //if (inShootingZone) {
-        //    val shot = BiLinearShooter.getShot(
-        //        pose.x(),
-        //        pose.y(),
-        //        robot.follower.velocity().toVector(),
-        //        robot.hiveManager.hiveOnRight
-        //    )
-        //    BiLinearShooter.applyShot(shot, robot)
-    //}
+        if (inShootingZone) {
+            val shot = BiLinearShooter.getShot(
+                pose.x(),
+                pose.y(),
+                robot.follower.velocity().toVector(),
+                PoseManager.redAlliance
+            )
+            BiLinearShooter.applyShot(shot, robot)
+        }
+
         if (now - lastTelemetryTime > TELEMETRY_INTERVAL) {
             lastTelemetryTime = now
-            val RPM = robot.shooter.motor.encoderVelocity.magnitude.rotationsPerMinute
+            val rpm = robot.shooter.shooterMotor.encoderVelocity.into(RotationsPerMinute)
 
+            telemetry.addData("Alliance", if (PoseManager.redAlliance) "RED" else "BLUE")
+            telemetry.addData("In Shooting Zone", inShootingZone)
             telemetry.addData("Robot Pos", robot.follower.pose())
-
-            telemetry.addData("Shooter RPM", RPM)
-
+            telemetry.addData("Shooter RPM", rpm)
             telemetry.addData("Loop Time", "%.2f ms".format(loopTime))
-            telemetry.addData("Min Loop Time", "%.2f ms".format(minLoopTime))
-            telemetry.addData("Max Loop Time", "%.2f ms".format(maxLoopTime))
-            telemetry.addData("Target Pos", robot.hiveManager.getTargetPose())
-
-            telemetry.addData("Shooter target", RPM)
+            //telemetry.addData("Target Pos", robot.hiveManager.getTargetPose())
             telemetry.addData("Hood target", robot.turretHood.targetPosition)
-
             telemetry.addData("Loop Hz", "%.2f".format(1000.0 / loopTime))
             telemetry.update()
 
@@ -110,9 +163,9 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
                 robot.follower.pose().heading(),
                 BiLinearShooter.projectedX,
                 BiLinearShooter.projectedY,
-                robot.shooter.motor.encoderVelocity.magnitude,
-                robot.shooter.motor.encoderVelocity.magnitude,
-                robot.shooter.motor.throttle
+                robot.shooter.shooterMotor.encoderVelocity.magnitude,
+                robot.shooter.shooterMotor.encoderVelocity.magnitude,
+                robot.shooter.shooterMotor.throttle
             )
         }
     }
@@ -121,21 +174,20 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         PoseManager.EndPose = robot.follower.pose()
         logger?.close()
         robot.shooter.stop().schedule()
+        robot.follower.stop()
     }
 
-    fun buildDriverControls(){
+    fun buildDriverControls() {
         val driver = CommandGamepad(gamepad1)
         val operator = CommandGamepad(gamepad2)
 
         // Driver Controls
         driver.leftBumper.whileTrue(
-            Commands.infinite { scalar = 0.3 }.setEnd { scalar = 1.0 },
+            Commands.infinite { scalar = 0.3 }.setEnd { scalar = 1.0 }
         )
 
         driver.rightBumper.onTrue(
-            instant {
-                heldPose = robot.follower.pose()
-            }
+            instant { heldPose = robot.follower.pose() }
         )
 
         driver.rightBumper.whileTrue(
@@ -147,22 +199,15 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
             }
         )
 
-        //driver.rightTrigger.isOver(0.5).and(driver.leftTrigger.isOver(0.5))
-        //    .toggleOnTrue(instant { robot.follower.setPose(PoseManager.masterResetPose) })
-        //
-        //driver.rightTrigger.isOver(0.5).and(driver.leftTrigger.isUnder(0.5))
-        //   .toggleOnTrue(instant { robot.follower.setPose(PoseManager.getResetPose(robot.follower.pose())) })
-
         // Operator Controls
-
         operator.rightBumper.onTrue(parallel(robot.intake.intake(), robot.indexer.feed()))
         operator.rightBumper.onFalse(parallel(robot.intake.stop(), robot.indexer.stop()))
 
         operator.leftBumper.onTrue(parallel(robot.intake.outtake(), robot.indexer.reverse()))
         operator.leftBumper.onFalse(parallel(robot.intake.stop(), robot.indexer.stop()))
 
-        operator.dpadDown.onTrue(instant { robot.flowerUnloader.lower() })
-        operator.dpadUp.onTrue(instant { robot.flowerUnloader.lift() })
+        operator.dpadDown.onTrue(robot.flowerUnloader.lower())
+        operator.dpadUp.onTrue(robot.flowerUnloader.lift())
 
         operator.x.onTrue(parallel(robot.indexer.feed(), robot.intake.intake(), robot.gate.open()))
         operator.x.onFalse(parallel(robot.indexer.stop(), robot.intake.stop(), robot.gate.close()))

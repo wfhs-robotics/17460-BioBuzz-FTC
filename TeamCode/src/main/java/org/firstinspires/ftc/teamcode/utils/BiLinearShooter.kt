@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.utils
 
 import com.pedropathing.math.Vector
 import org.firstinspires.ftc.teamcode.MyRobot
-import org.firstinspires.ftc.teamcode.core.Dimensions
+import org.firstinspires.ftc.teamcode.core.PoseManager
 import kotlin.math.pow
 import kotlin.math.sqrt
 
@@ -10,6 +10,11 @@ object BiLinearShooter {
     var projectedX = 0.0
     var projectedY = 0.0
     var zoneProjectionLookahead = 0.4
+
+    private const val DEFAULT_VELOCITY = 1800.0
+    private const val DEFAULT_ANGLE = 0.0
+
+    private val zoneDetection = ZoneDetection()
 
     data class ShotParameters(val velocity: Double, val angle: Double)
 
@@ -20,40 +25,36 @@ object BiLinearShooter {
         val angle: Double
     )
 
-    private val shotData = listOf(
-        DataPoint(x = 0.0, y = 45.97, velocity = 1280.0, angle = 0.15),
-        DataPoint(x = 0.0, y = 21.97, velocity = 1580.0, angle = 0.35),
-        DataPoint(x = 24.0, y = 21.97, velocity = 1380.0, angle = 0.3),
-        DataPoint(x = 48.0, y = 21.97, velocity = 1300.0, angle = 0.2),
-    )
+    private fun getShotData(isRedAlliance: Boolean): List<DataPoint> {
+        return zoneDetection.getShootingZonePoints(isRedAlliance).map { point ->
+            DataPoint(
+                x = point.x,
+                y = point.y,
+                velocity = DEFAULT_VELOCITY,
+                angle = DEFAULT_ANGLE
+            )
+        }
+    }
 
     private const val IDW_POWER = 2.0
     private const val EPSILON = 1e-6
-
 
     fun getShot(
         x: Double,
         y: Double,
         velocity: Vector,
-        hiveOnRight: Boolean
+        isRedAlliance: Boolean = PoseManager.redAlliance
     ): ShotParameters {
-
-        val shotX = x
-        val shotY = if (hiveOnRight) y else Dimensions.fieldLength - y
-
         val velocityOffset = if (velocity.magnitude() > EPSILON) {
             velocity.normalized().times(velocity.magnitude() * zoneProjectionLookahead)
         } else {
             Vector(0.0, 0.0)
         }
 
-        projectedX = shotX + velocityOffset.elements[0]
+        projectedX = x + velocityOffset.elements[0]
+        projectedY = y + velocityOffset.elements[1]
 
-        projectedY = shotY + if (hiveOnRight) {
-            velocityOffset.elements[1]
-        } else {
-            -velocityOffset.elements[1]
-        }
+        val shotData = getShotData(isRedAlliance)
 
         val distances = shotData.map { point ->
             val dx = projectedX - point.x
@@ -78,6 +79,6 @@ object BiLinearShooter {
 
     fun applyShot(params: ShotParameters, robot: MyRobot) {
         robot.turretHood.setTargetPosition(params.angle)
-        //robot.shooter.setTargetSpeed(params.velocity + robot.shooter.manualOffset)
+        robot.shooter.setTargetSpeed(params.velocity)
     }
 }

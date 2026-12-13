@@ -1,31 +1,37 @@
 package org.firstinspires.ftc.teamcode.mechanisms
 
 import com.pedropathing.ivy.Command
-import com.qualcomm.robotcore.util.ElapsedTime
 import dev.nextftc.hardware.actuators.NextMotor
 import dev.nextftc.robot.Mechanism
-import dev.nextftc.units.degreesPerSecond
-import dev.nextftc.units.radiansPerSecond
+import dev.nextftc.units.rotations
 import dev.nextftc.units.rotationsPerMinute
 import org.firstinspires.ftc.teamcode.core.Config
-import kotlin.math.abs
 
 class Shooter : Mechanism {
-    val motor = NextMotor(Config.launcher.deviceName)
+    val shooterMotor = NextMotor(
+        name = Config.launcher.deviceName,
+        anglePerCount = (1.0 / 28.0).rotations
+    )
+
     init {
-        motor.zeroPowerBehavior = NextMotor.ZeroPowerBehavior.FLOAT
-        motor.direction = NextMotor.Direction.REVERSE
-        motor.velocityConstants.apply {
-            kV = 0.00048
-            kS = 0.0001
-            kP = 0.00
+        shooterMotor.zeroPowerBehavior = NextMotor.ZeroPowerBehavior.FLOAT
+        shooterMotor.direction = NextMotor.Direction.REVERSE
+        shooterMotor.velocityConstants.apply {
+            kV = 0.000167 // 1.0 / 6000 RPM
+            kS = 0.01     // +1% power to overcome friction
+            kP = 0.0008   // +0.08 power per 100 RPM error
         }
     }
-    fun shoot(): Command = instant{
-        motor.setVelocitySetpoint((1600.0).rotationsPerMinute)
+
+    fun shoot(): Command = instant {
+        shooterMotor.setVelocitySetpoint((1800.0).rotationsPerMinute)
     }
 
-    fun stop(): Command = instant{
-        motor.throttle = 0.0
+    fun setTargetSpeed(rpm: Double) {
+        shooterMotor.setVelocitySetpoint(rpm.rotationsPerMinute)
+    }
+
+    fun stop(): Command = instant {
+        shooterMotor.throttle = 0.0
     }
 }

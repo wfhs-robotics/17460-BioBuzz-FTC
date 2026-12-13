@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.mechanisms.Gate
 
 class MyRobot : NextRobot {
     val hiveManager by lazy { HiveManager() }
-    val drivetrain by lazy { Drivetrain() }
+    val drivetrain by lazy { Drivetrain { follower } }
     val intake by lazy { Intake() }
     val indexer by lazy { Indexer() }
     val turretHood by lazy { TurretHood() }
