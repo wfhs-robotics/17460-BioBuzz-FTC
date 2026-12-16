@@ -10,7 +10,6 @@ import dev.nextftc.robot.opmode.NextOpMode
 import dev.nextftc.robot.opmode.NextTeleop
 import dev.nextftc.robot.triggers.CommandGamepad
 import dev.nextftc.units.RotationsPerMinute
-import dev.nextftc.units.rotationsPerMinute
 import org.firstinspires.ftc.teamcode.MyRobot
 import org.firstinspires.ftc.teamcode.core.PoseManager
 import org.firstinspires.ftc.teamcode.opmodes.OpModeStorage
@@ -107,8 +106,10 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         logger = RobotLogger()
         startSystemTime = System.currentTimeMillis()
         robot.drivetrain.startDrive(gamepad1)
-        robot.turretHood.setTargetPosition(0.0)
+        robot.turretHood.setTargetPosition(35.0)
     }
+
+    private var wasInShootingZone = false
 
     override fun periodic() {
         val now = System.nanoTime() / 1_000_000.0
@@ -140,6 +141,10 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
                 PoseManager.redAlliance
             )
             BiLinearShooter.applyShot(shot, robot)
+            wasInShootingZone = true
+        } else if (wasInShootingZone) {
+            robot.shooter.stop().schedule()
+            wasInShootingZone = false
         }
 
         if (now - lastTelemetryTime > TELEMETRY_INTERVAL) {
@@ -152,7 +157,9 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
             telemetry.addData("Shooter RPM", rpm)
             telemetry.addData("Loop Time", "%.2f ms".format(loopTime))
             //telemetry.addData("Target Pos", robot.hiveManager.getTargetPose())
-            telemetry.addData("Hood target", robot.turretHood.targetPosition)
+            telemetry.addData("Hood Angle", "%.1f°".format(robot.turretHood.effectiveAngleDegrees))
+            telemetry.addData("Hood Servo Pos", "%.3f".format(robot.turretHood.effectiveServoPosition))
+            telemetry.addData("Hood Trim", "%.3f".format(robot.turretHood.manualOffset))
             telemetry.addData("Loop Hz", "%.2f".format(1000.0 / loopTime))
             telemetry.update()
 
@@ -206,16 +213,16 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         operator.leftBumper.onTrue(parallel(robot.intake.outtake(), robot.indexer.reverse()))
         operator.leftBumper.onFalse(parallel(robot.intake.stop(), robot.indexer.stop()))
 
-        operator.dpadDown.onTrue(robot.flowerUnloader.lower())
-        operator.dpadUp.onTrue(robot.flowerUnloader.lift())
+        operator.dpadLeft.onTrue(robot.flowerUnloader.lift())
+        operator.dpadRight.onTrue(robot.flowerUnloader.lower())
+
+        operator.dpadUp.onTrue(instant { robot.turretHood.adjustAngleDegrees(5.0) })
+        operator.dpadDown.onTrue(instant { robot.turretHood.adjustAngleDegrees(-5.0) })
 
         operator.x.onTrue(parallel(robot.indexer.feed(), robot.intake.intake(), robot.gate.open()))
         operator.x.onFalse(parallel(robot.indexer.stop(), robot.intake.stop(), robot.gate.close()))
 
         operator.a.onTrue(robot.shooter.shoot())
         operator.b.onTrue(robot.shooter.stop())
-
-        operator.dpadRight.onTrue(instant { robot.turretHood.adjustManualOffset(0.05) })
-        operator.dpadLeft.onTrue(instant { robot.turretHood.adjustManualOffset(-0.05) })
     }
 }

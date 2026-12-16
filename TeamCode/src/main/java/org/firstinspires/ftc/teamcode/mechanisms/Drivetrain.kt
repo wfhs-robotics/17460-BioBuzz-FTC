@@ -13,9 +13,9 @@ class Drivetrain(private val followerProvider: () -> Follower) : Mechanism {
         infinite {
             if (!follower.holding()) {
                 follower.manual(
-                    -gamepad.left_stick_y.toDouble() * scalar,
-                    -gamepad.left_stick_x.toDouble() * scalar,
-                    -gamepad.right_stick_x.toDouble() * scalar
+                    -gamepad.left_stick_y.toDouble() * scalar, // Drive forward (+)
+                    -gamepad.left_stick_x.toDouble() * scalar,  // Strafe right (+)
+                    -gamepad.right_stick_x.toDouble() * scalar   // Turn right (+)
                 )
             }
         }.schedule()

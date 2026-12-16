@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.mechanisms
 
 import com.pedropathing.ivy.Command
+import com.pedropathing.ivy.commands.Commands.instant
 import dev.nextftc.hardware.actuators.NextMotor
 import dev.nextftc.robot.Mechanism
 import dev.nextftc.units.rotations
@@ -28,10 +29,16 @@ class Shooter : Mechanism {
     }
 
     fun setTargetSpeed(rpm: Double) {
-        shooterMotor.setVelocitySetpoint(rpm.rotationsPerMinute)
+        if (rpm <= 0.0) {
+            shooterMotor.setVelocitySetpoint((0.0).rotationsPerMinute)
+            shooterMotor.throttle = 0.0
+        } else {
+            shooterMotor.setVelocitySetpoint(rpm.rotationsPerMinute)
+        }
     }
 
     fun stop(): Command = instant {
+        shooterMotor.setVelocitySetpoint((0.0).rotationsPerMinute)
         shooterMotor.throttle = 0.0
     }
 }

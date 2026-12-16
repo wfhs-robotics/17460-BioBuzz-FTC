@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.mechanisms
 
 import com.pedropathing.ivy.Command
+import com.pedropathing.ivy.commands.Commands.instant
 import dev.nextftc.hardware.actuators.NextServo
 import dev.nextftc.robot.Mechanism
 import org.firstinspires.ftc.teamcode.core.Config
@@ -8,39 +9,78 @@ import org.firstinspires.ftc.teamcode.core.Config
 class TurretHood : Mechanism {
     val hoodServo = NextServo(Config.hood.deviceName)
 
-    @JvmField var targetPosition = 0.0
-    @JvmField var manualOffset = 0.0
-    val ANGLE_MAX = 0.0 // Highest angle (servo pos 0.0)
-    val ANGLE_MIN = 0.8 // Lowest angle (servo pos 0.8)
+    companion object {
+        const val SERVO_POS_0_DEG = 0.8   // Servo position for 0° (Lowest angle)
+        const val SERVO_POS_35_DEG = 0.0  // Servo position for 35° (Highest angle)
 
-    private fun clampServoPos(pos: Double): Double = pos.coerceIn(ANGLE_MAX, ANGLE_MIN)
+        const val MIN_ANGLE_DEG = 0.0
+        const val MAX_ANGLE_DEG = 35.0
 
-    fun update(): Command = instant {
-        hoodServo.position = clampServoPos(targetPosition + manualOffset)
+        fun degreesToServoPos(angleDegrees: Double): Double {
+            val clampedAngle = angleDegrees.coerceIn(MIN_ANGLE_DEG, MAX_ANGLE_DEG)
+            return SERVO_POS_0_DEG - (clampedAngle / MAX_ANGLE_DEG) * (SERVO_POS_0_DEG - SERVO_POS_35_DEG)
+        }
+
+        fun servoPosToDegrees(servoPos: Double): Double {
+            val clampedPos = servoPos.coerceIn(SERVO_POS_35_DEG, SERVO_POS_0_DEG)
+            return (SERVO_POS_0_DEG - clampedPos) / (SERVO_POS_0_DEG - SERVO_POS_35_DEG) * MAX_ANGLE_DEG
+        }
     }
 
-    fun toPos(pos: Double): Command = instant {
-        targetPosition = clampServoPos(pos)
-        hoodServo.position = clampServoPos(targetPosition + manualOffset)
+    val ANGLE_MAX = SERVO_POS_35_DEG // 0.0
+    val ANGLE_MIN = SERVO_POS_0_DEG  // 0.8
+
+    @JvmField var targetPosition: Double = SERVO_POS_35_DEG
+    @JvmField var manualOffset: Double = 0.0
+
+    init {
+        applyPosition()
     }
 
-    fun angleUp() = toPos(ANGLE_MAX)
-    fun angleDown() = toPos(ANGLE_MIN)
-    fun angleMid() = toPos(0.65)
-    fun angleVeryMid() = toPos(0.58)
+    val effectiveServoPosition: Double
+        get() = (targetPosition + manualOffset).coerceIn(SERVO_POS_35_DEG, SERVO_POS_0_DEG)
 
-    fun adjustAngle(adj: Double) {
-        targetPosition = clampServoPos(targetPosition + adj)
-        hoodServo.position = clampServoPos(targetPosition + manualOffset)
+    val effectiveAngleDegrees: Double
+        get() = servoPosToDegrees(effectiveServoPosition)
+
+    private fun clampServoPos(pos: Double): Double = pos.coerceIn(SERVO_POS_35_DEG, SERVO_POS_0_DEG)
+
+    fun applyPosition() {
+        hoodServo.position = effectiveServoPosition
     }
 
     fun setTargetPosition(position: Double) {
         targetPosition = clampServoPos(position)
-        hoodServo.position = clampServoPos(targetPosition + manualOffset)
+        applyPosition()
+    }
+
+    fun setTargetAngle(angleDegrees: Double) {
+        setTargetPosition(degreesToServoPos(angleDegrees))
+    }
+
+    fun update(): Command = instant {
+        applyPosition()
+    }
+
+    fun toPos(pos: Double): Command = instant {
+        setTargetPosition(pos)
+    }
+
+    fun toAngle(degrees: Double): Command = instant {
+        setTargetAngle(degrees)
+    }
+
+    fun adjustAngleDegrees(deltaDegrees: Double) {
+        val currentAngle = servoPosToDegrees(targetPosition)
+        setTargetAngle(currentAngle + deltaDegrees)
+    }
+
+    fun adjustAngle(adj: Double) {
+        setTargetPosition(targetPosition + adj)
     }
 
     fun adjustManualOffset(change: Double) {
         manualOffset = (manualOffset + change).coerceIn(-0.15, 0.15)
-        setTargetPosition(targetPosition)
+        applyPosition()
     }
 }
