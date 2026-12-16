@@ -1,27 +1,26 @@
 package org.firstinspires.ftc.teamcode.mechanisms
 
-import com.pedropathing.follower.Follower
 import com.qualcomm.robotcore.hardware.Gamepad
+import dev.nextftc.hardware.actuators.NextMotor
 import dev.nextftc.robot.Mechanism
-import dev.nextftc.robot.drive.scalar
+import dev.nextftc.robot.drive.mecanumDrive
+import org.firstinspires.ftc.teamcode.core.Config
 
-class Drivetrain(private val followerProvider: () -> Follower) : Mechanism {
-    private val follower: Follower
-        get() = followerProvider()
 
-    fun startDrive(gamepad: Gamepad) {
-        infinite {
-            if (!follower.holding()) {
-                follower.manual(
-                    -gamepad.left_stick_y.toDouble() * scalar, // Drive forward (+)
-                    -gamepad.left_stick_x.toDouble() * scalar,  // Strafe right (+)
-                    -gamepad.right_stick_x.toDouble() * scalar   // Turn right (+)
-                )
-            }
-        }.schedule()
+class Drivetrain : Mechanism {
+
+    val frontLeft = NextMotor(Config.frontLeft.deviceName)
+    val frontRight = NextMotor(Config.frontRight.deviceName)
+    val backLeft = NextMotor(Config.backLeft.deviceName)
+    val backRight = NextMotor(Config.backRight.deviceName)
+
+    init {
+        frontRight.direction = NextMotor.Direction.FORWARD
+        frontLeft.direction = NextMotor.Direction.REVERSE
+        backRight.direction = NextMotor.Direction.FORWARD
+        backLeft.direction = NextMotor.Direction.REVERSE
     }
-
-    fun stop() = instant {
-        follower.stop()
+    fun startDrive(gamepad: Gamepad) {
+        mecanumDrive(frontLeft, frontRight, backLeft, backRight, gamepad).schedule()
     }
 }

@@ -9,13 +9,21 @@ import dev.nextftc.robot.Mechanism
 import org.firstinspires.ftc.teamcode.core.Config
 import org.firstinspires.ftc.teamcode.core.Dimensions
 import org.firstinspires.ftc.teamcode.core.PoseManager
+import kotlin.math.roundToInt
 
 class HiveManager : Mechanism {
     val HIVE_PITCH_TOLERANCE = 5
     var hiveOnRight = true
 
-    private val targetTagId: Int
-        get() = if (PoseManager.redAlliance) RED_TARGET_ID else BLUE_TARGET_ID
+    /**
+     * The four tags on the hive we are shooting at, in left-to-right order as the camera sees them.
+     * Right side of the field (low Y) = audience tags, left side (high Y) = scoring tags.
+     */
+    val targetTagIds: List<Int>
+        get() = when {
+            PoseManager.redAlliance -> if (hiveOnRight) RED_AUDIENCE_TAGS else RED_SCORING_TAGS
+            else -> if (hiveOnRight) BLUE_AUDIENCE_TAGS else BLUE_SCORING_TAGS
+        }
 
     private val huskyLens = NextHuskyLens(Config.Cam.deviceName)
 
@@ -28,26 +36,58 @@ class HiveManager : Mechanism {
     var targetVisible = false
         private set
 
+    /** Every hive tag in view (either alliance, either side), for telemetry. */
+    var visibleTagIds: List<Int> = emptyList()
+        private set
+
+    /** IDs exactly as the HuskyLens reports them, for checking how it was trained. */
+    var rawHuskyIds: List<Int> = emptyList()
+        private set
+
     init {
         huskyLens.selectAlgorithm(HuskyLens.Algorithm.TAG_RECOGNITION)
     }
 
     /**
-     * Reads HuskyLens detections and updates pixel offsets for target tag.
+     * Reads HuskyLens detections and updates pixel offsets to the center of the target hive's tag row.
+     * Works with any number of its four tags in view.
      */
     fun updateVision() {
-        val matchingBlock = huskyLens.blocks()
-            .firstOrNull { it.id == targetTagId }
+        val blocks = huskyLens.blocks()
+        val targetIds = targetTagIds
+        val targetBlocks = blocks.filter { toTagId(it.id) in targetIds }
 
-        if (matchingBlock != null) {
-            targetVisible = true
-            targetHorizontalPixelOffset = matchingBlock.x - IMAGE_CENTER_X
-            targetVerticalPixelOffset = matchingBlock.y - IMAGE_CENTER_Y
+        rawHuskyIds = blocks.map { it.id }
+        visibleTagIds = blocks.mapNotNull { toTagId(it.id) }
+        targetVisible = targetBlocks.isNotEmpty()
+
+        if (targetVisible) {
+            // Each tag gives its own estimate of the row's center, so a partly visible row still aims true.
+            val centerX = targetBlocks.map { block ->
+                val pixelsPerInch = block.width / TAG_SIZE_INCHES
+                block.x - TAG_OFFSETS_INCHES[targetIds.indexOf(toTagId(block.id))] * pixelsPerInch
+            }.average()
+            val centerY = targetBlocks.map { it.y }.average()
+
+            targetHorizontalPixelOffset = (centerX - IMAGE_CENTER_X).roundToInt()
+            targetVerticalPixelOffset = (centerY - IMAGE_CENTER_Y).roundToInt()
         } else {
-            targetVisible = false
             targetHorizontalPixelOffset = 0
             targetVerticalPixelOffset = 0
         }
+    }
+
+    /**
+     * Converts a HuskyLens ID to the real AprilTag ID, or null if it isn't a hive tag.
+     *
+     * The HuskyLens numbers tags in the order they were learned, not by their printed ID.
+     * Teach it tags 30, 31, 32 ... 45 in that order so that learned ID 1 = tag 30 ... ID 16 = tag 45.
+     * Real tag IDs (30-45) are passed through unchanged.
+     */
+    private fun toTagId(huskyId: Int): Int? = when (huskyId) {
+        in 1..HIVE_TAG_COUNT -> FIRST_HIVE_TAG + huskyId - 1
+        in FIRST_HIVE_TAG until FIRST_HIVE_TAG + HIVE_TAG_COUNT -> huskyId
+        else -> null
     }
 
     /**
@@ -88,8 +128,17 @@ class HiveManager : Mechanism {
     }
 
     companion object {
-        private const val RED_TARGET_ID = 35
-        private const val BLUE_TARGET_ID = 39
+        private val RED_SCORING_TAGS = listOf(30, 31, 32, 33)
+        private val RED_AUDIENCE_TAGS = listOf(34, 35, 36, 37)
+        private val BLUE_AUDIENCE_TAGS = listOf(38, 39, 40, 41)
+        private val BLUE_SCORING_TAGS = listOf(42, 43, 44, 45)
+
+        private const val FIRST_HIVE_TAG = 30
+        private const val HIVE_TAG_COUNT = 16
+
+        // From the FTC SDK's BioBuzz tag library: tag size and each tag's distance from the row's center
+        private const val TAG_SIZE_INCHES = 3.25
+        private val TAG_OFFSETS_INCHES = listOf(-6.5, -2.75, 2.75, 6.5)
 
         private const val IMAGE_CENTER_X = 160
         private const val IMAGE_CENTER_Y = 120

@@ -18,8 +18,18 @@ class VisionTest(private val robot: MyRobot) : NextOpMode(robot) {
     }
 
     override fun periodic() {
+        if (gamepad1.x) PoseManager.redAlliance = false
+        if (gamepad1.b) PoseManager.redAlliance = true
+        if (gamepad1.dpad_right) hiveManager.hiveOnRight = true
+        if (gamepad1.dpad_left) hiveManager.hiveOnRight = false
+
         hiveManager.updateVision()
 
+            telemetry.addLine("X: Blue | B: Red | Dpad Left/Right: Hive Side")
+            telemetry.addData("Alliance", if (PoseManager.redAlliance) "RED" else "BLUE")
+            telemetry.addData("Looking For Tags", hiveManager.targetTagIds)
+            telemetry.addData("Visible Tags", hiveManager.visibleTagIds)
+            telemetry.addData("Raw HuskyLens IDs", hiveManager.rawHuskyIds)
             telemetry.addData("Target Visible", hiveManager.targetVisible)
             telemetry.addData("Hive Side", if (hiveManager.hiveOnRight) "RIGHT" else "LEFT")
             telemetry.addData(
