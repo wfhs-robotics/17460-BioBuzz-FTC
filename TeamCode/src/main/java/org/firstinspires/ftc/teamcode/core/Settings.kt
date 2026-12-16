@@ -7,7 +7,7 @@ import com.acmerobotics.dashboard.config.Config
 
 @Config("Shooter")
 object ShooterSettings {
-    @Volatile @JvmField var shootRpm = 3000.0
+    @Volatile @JvmField var shootRpm = 3200.0
     @Volatile @JvmField var kS = 0.06
     @Volatile @JvmField var kV = 0.000167
     @Volatile @JvmField var kP = 0.0008
@@ -15,8 +15,8 @@ object ShooterSettings {
 
 @Config("Hood")
 object HoodSettings {
-    @Volatile @JvmField var teleopAngle = 35.0
-    @Volatile @JvmField var autoAngle = 35.0
+    @Volatile @JvmField var teleopAngle = 15.0
+    @Volatile @JvmField var autoAngle = 15.0
     @Volatile @JvmField var stepDegrees = 5.0
 }
 
@@ -28,8 +28,8 @@ object GateSettings {
 
 @Config("Unloader")
 object UnloaderSettings {
-    @Volatile @JvmField var liftPos = 0.0
-    @Volatile @JvmField var lowerPos = 0.3
+    @Volatile @JvmField var liftPos = 0.4
+    @Volatile @JvmField var lowerPos = 0.7
 }
 
 @Config("Feeding")

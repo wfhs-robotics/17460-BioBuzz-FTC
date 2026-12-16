@@ -9,7 +9,7 @@
   color-scheme: dark;
   --bg: #000000; --card: #0c0c0c; --ink: #f5f5f5; --dim: #a6a6a6; --line: #2e2e2e;
   --honey: #ffc52e; --honey-soft: #33290d; --good: #5fcf8c; --bad: #ff7a6e; --bad-soft: #3a1714;
-  --red: #ff6459; --blue: #6fa0ff; --field: #141414;
+  --red: #ff6459; --blue: #6fa0ff; --field: #2c2c2c; --tile: #5c5c5c;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; }
@@ -45,7 +45,7 @@ h2 { margin: 0 0 10px; font-size: 16px; font-weight: 700; }
 .key.target::before { border-top: 3px dashed var(--dim); }
 canvas { display: block; width: 100%; }
 #graph { height: 170px; }
-#field { aspect-ratio: 1; max-width: 460px; margin: 0 auto; }
+#field { aspect-ratio: 1; max-width: 640px; margin: 0 auto; }
 
 .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px 24px; }
 .groups h3 { margin: 0 0 2px; font-size: 15px; }
@@ -442,22 +442,31 @@ function drawGraph() {
 function drawField() {
   const [g, w] = canvas('field'), k = w / FIELD, X = x => x * k, Y = y => w - y * k;
   g.fillStyle = color('--field'); g.fillRect(0, 0, w, w);
-  g.strokeStyle = color('--line'); g.lineWidth = 1;
-  for (let i = 0; i <= 6; i++) { const p = Math.min(w - .5, Math.max(.5, w * i / 6)); g.beginPath(); g.moveTo(p, 0); g.lineTo(p, w); g.moveTo(0, p); g.lineTo(w, p); g.stroke(); }
+  g.strokeStyle = color('--tile'); g.lineWidth = 1;
+  for (let i = 1; i < 6; i++) { const p = Math.round(w * i / 6) + .5; g.beginPath(); g.moveTo(p, 0); g.lineTo(p, w); g.moveTo(0, p); g.lineTo(w, p); g.stroke(); }
+  g.strokeStyle = color('--ink'); g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, w - 3);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
   // Approximate shapes: hives in the middle, parking boxes at the sides
-  const box = (x1, y1, x2, y2, c) => { g.strokeStyle = c; g.lineWidth = 2; g.strokeRect(X(x1), Y(y2), X(x2 - x1), X(y2 - y1)); };
+  const box = (x1, y1, x2, y2, c, name) => {
+    const x = X(x1), y = Y(y2), bw = X(x2 - x1), bh = X(y2 - y1);
+    g.fillStyle = c; g.globalAlpha = .35; g.fillRect(x, y, bw, bh); g.globalAlpha = 1;
+    g.strokeStyle = c; g.lineWidth = 3; g.strokeRect(x, y, bw, bh);
+    g.fillStyle = color('--ink'); g.font = '600 ' + Math.min(15, bw * .36) + 'px system-ui, sans-serif'; g.fillText(name, x + bw / 2, y + bh / 2);
+  };
   const red = color('--red'), blue = color('--blue');
-  box(47, 51, 68, 69, red); box(47, 78, 68, 96, red); box(73, 46, 94, 64, blue); box(73, 72, 94, 90, blue);
-  box(.5, 95, 11, 117, red); box(130.5, 24.5, 141, 47, blue);
-  g.fillStyle = color('--dim'); g.font = '12px system-ui, sans-serif'; g.textAlign = 'center';
-  g.fillText('Audience', w / 2, w - 6); g.fillText('Scoring table', w / 2, 15);
-  $('pose').textContent = pose ? 'x ' + pose.x.toFixed(1) + '   y ' + pose.y.toFixed(1) + '   ' + (pose.h * 180 / Math.PI).toFixed(0) + '°' : 'No position yet';
+  box(47, 51, 68, 69, red, 'Hive'); box(47, 78, 68, 96, red, 'Hive'); box(73, 46, 94, 64, blue, 'Hive'); box(73, 72, 94, 90, blue, 'Hive');
+  box(1, 95, 12, 117, red, 'Park'); box(129.5, 24.5, 140.5, 47, blue, 'Park');
+  g.fillStyle = color('--ink'); g.font = '600 15px system-ui, sans-serif';
+  g.fillText('Audience', w / 2, w - 16); g.fillText('Scoring table', w / 2, 17);
+  $('pose').textContent = pose ? 'x ' + pose.x.toFixed(1) + '   y ' + pose.y.toFixed(1) + '   ' + (Math.round(pose.h) % 360) + '°' : 'No position yet';
   if (!pose) return;
-  g.save(); g.translate(X(pose.x), Y(pose.y)); g.rotate(-pose.h);
-  const L = X(15), W = X(13.3);
-  g.fillStyle = color('--honey'); g.strokeStyle = '#1d1c19'; g.lineWidth = 2;
-  g.fillRect(-L / 2, -W / 2, L, W); g.strokeRect(-L / 2, -W / 2, L, W);
-  g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(L / 2, 0); g.stroke();
+  g.save(); g.translate(X(pose.x), Y(pose.y)); g.rotate(-pose.h * Math.PI / 180);
+  const L = X(18), W = X(15);
+  g.fillStyle = color('--honey'); g.strokeStyle = '#000'; g.lineWidth = 7; g.strokeRect(-L / 2, -W / 2, L, W);
+  g.fillRect(-L / 2, -W / 2, L, W);
+  g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(-L / 2, -W / 2, L, W);
+  // Arrow points out the front
+  g.fillStyle = '#000'; g.beginPath(); g.moveTo(L * .38, 0); g.lineTo(-L * .22, -W * .32); g.lineTo(-L * .08, 0); g.lineTo(-L * .22, W * .32); g.fill();
   g.restore();
 }
 setInterval(() => { if (!document.hidden) { drawGraph(); drawField(); } }, 100);

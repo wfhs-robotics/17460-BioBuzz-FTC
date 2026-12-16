@@ -20,6 +20,7 @@ import org.firstinspires.ftc.teamcode.core.HoodSettings
 import org.firstinspires.ftc.teamcode.core.PoseManager
 import org.firstinspires.ftc.teamcode.opmodes.OpModeStorage
 import org.firstinspires.ftc.teamcode.pedro.Constants
+import org.firstinspires.ftc.teamcode.utils.headingText
 import org.firstinspires.ftc.teamcode.utils.panelFor
 
 @NextAutonomous("FarRedAuto", "Auto", "MainTeleOp")
@@ -28,15 +29,15 @@ class FarRedAuto(val robot: MyRobot) : NextOpMode(robot) {
     private val poseFactory = PoseFactory.degrees()
     private val panel = panelFor(telemetry)
 
-    private val start = poseFactory.of(57.5, 5.5, 90.0)
+    private val start = poseFactory.of(57.5, 9.0, 90.0)
     private val startShootPose = poseFactory.of(57.5, 11.5, 90.0)
     private val startIntakePose = poseFactory.of(51.5, 8.5, 180.0)
-    private val endIntakePose = poseFactory.of(8.5, 8.5, 180.0)
+    private val endIntakePose = poseFactory.of(9.0, 8.5, 180.0)
     private val startCrossPose = poseFactory.of(24.5, 14.5, 180.0)
     private val endCrossPose = poseFactory.of(24.5, 109.5, 90.0)
     private val oppositePose = poseFactory.of(59.5, 109.5, 90.0)
     private val endShootPoseStart = poseFactory.of(59.5, 109.5, 270.0)
-    private val endShootPose = poseFactory.of(59.5, 133.5, 270.0)
+    private val endShootPose = poseFactory.of(59.5, 132.5, 270.0)
     private val parkPose = poseFactory.of(14.5, 93.5, 270.0)
     val follower: Follower
         get() {
@@ -137,7 +138,7 @@ class FarRedAuto(val robot: MyRobot) : NextOpMode(robot) {
 
         panel.addData("x", follower.pose().x())
         panel.addData("y", follower.pose().y())
-        panel.addData("heading", follower.pose().heading())
+        panel.addData("heading", headingText(follower.pose()))
 
         if (follower.currentPath() != null) {
             panel.addData("Current path distance remaining", follower.distanceToEndpoint())

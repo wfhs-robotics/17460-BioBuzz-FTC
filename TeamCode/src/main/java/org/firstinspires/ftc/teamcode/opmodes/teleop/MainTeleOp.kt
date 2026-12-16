@@ -1,10 +1,12 @@
 package org.firstinspires.ftc.teamcode.opmodes.teleop
 
 import com.pedropathing.api.PoseFactory
+import com.pedropathing.ivy.Command
 import com.pedropathing.ivy.commands.Commands
 import com.pedropathing.ivy.commands.Commands.instant
 import com.pedropathing.ivy.groups.Groups.parallel
 import com.pedropathing.math.Pose
+import com.pedropathing.paths.Path
 import dev.nextftc.robot.drive.scalar
 import dev.nextftc.robot.opmode.NextOpMode
 import dev.nextftc.robot.opmode.NextTeleop
@@ -17,8 +19,12 @@ import org.firstinspires.ftc.teamcode.mechanisms.HiveSide
 import org.firstinspires.ftc.teamcode.opmodes.OpModeStorage
 import org.firstinspires.ftc.teamcode.utils.RobotLogger
 import org.firstinspires.ftc.teamcode.utils.ZoneDetection
+import org.firstinspires.ftc.teamcode.utils.hivePaths
+import org.firstinspires.ftc.teamcode.utils.hivePose
 import org.firstinspires.ftc.teamcode.utils.panelFor
+import org.firstinspires.ftc.teamcode.utils.poseText
 import org.firstinspires.ftc.teamcode.utils.sendPoseToPanel
+import kotlin.math.abs
 
 private const val TELEMETRY_INTERVAL: Int = 250
 private const val CAMERA_READS_TO_CONFIRM = 10
@@ -41,8 +47,15 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
     }
 
     private val poseFactory = PoseFactory.degrees()
-    private val farBlueStartPose = poseFactory.of(84.0, 136.0, 270.0)
-    private val farRedStartPose = poseFactory.of(57.5, 5.5, 90.0)
+    private val farBlueStartPose = poseFactory.of(84.0, 132.5, 270.0)
+    private val farRedStartPose = poseFactory.of(57.5, 9.0, 90.0)
+    private var awayFromDriver = 0.0
+
+    private var drivingToHive = false
+    private var hiveTarget: Pose? = null
+    private var hiveSteps: List<Path> = emptyList()
+    private var hiveLoops = 0
+    private var sticksReleased = false
 
     private var startPoseChoice = StartPoseChoice.DEFAULT
     private var prevX = false
@@ -148,7 +161,7 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
 
         panel.addData("Alliance (A to toggle)", if (PoseManager.redAlliance) "RED" else "BLUE")
         panel.addData("Start Pose", startPoseSource())
-        panel.addData("Selected Pose", selectedPose)
+        panel.addData("Selected Pose", poseText(selectedPose))
         sendPoseToPanel(selectedPose)
         panel.addLine("X: FarBlue Start | B: FarRed Start | Y: Automatic")
         panel.update()
@@ -168,7 +181,11 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         logger = RobotLogger()
         startSystemTime = System.currentTimeMillis()
         scalar = 1.0
-        robot.drivetrain.startDrive(gamepad1) { gamepad1.right_bumper }
+        awayFromDriver = if (PoseManager.redAlliance) 0.0 else Math.PI
+        robot.drivetrain.startDrive(
+            gamepad1,
+            { robot.follower.pose().heading() - awayFromDriver + Math.PI / 2 }
+        ) { gamepad1.right_bumper || drivingToHive }
         robot.gate.close().schedule()
         robot.flowerUnloader.lift().schedule()
         robot.turretHood.setTargetAngle(HoodSettings.teleopAngle)
@@ -203,7 +220,7 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
             panel.addData("Alliance", if (PoseManager.redAlliance) "RED" else "BLUE")
             sendPoseToPanel(pose)
             panel.addData("In Shooting Zone", inShootingZone)
-            panel.addData("Robot Pos", robot.follower.pose())
+            panel.addData("Robot Pos", poseText(pose))
             panel.addData("Shooter Target RPM", robot.shooter.targetRpm)
             panel.addData("Shooter RPM", rpm)
             panel.addData("Loop Time", "%.2f ms".format(loopTime))
@@ -233,6 +250,40 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         robot.follower.stop()
     }
 
+    private fun sticksMoved() = maxOf(
+        abs(gamepad1.left_stick_x), abs(gamepad1.left_stick_y), abs(gamepad1.right_stick_x)
+    ) > 0.1
+
+    /** Drives to our hive on this half of the field and holds there until the driver takes over. */
+    private fun driveToHive(): Command = Command.build()
+        .requiring("driveToHive") // pressing again restarts it
+        .setStart {
+            drivingToHive = true
+            hiveLoops = 0
+            sticksReleased = false
+            hiveTarget = hivePose(robot.follower.pose(), PoseManager.redAlliance)
+            hiveSteps = hivePaths(robot.follower.pose(), PoseManager.redAlliance)
+        }
+        .setExecute {
+            hiveLoops++
+            if (!sticksMoved()) sticksReleased = true
+            // The first loops let the stick drive write its zeros before Pedro takes the motors
+            if (hiveLoops >= 3 && robot.follower.atParametricEnd()) {
+                if (hiveSteps.isNotEmpty()) {
+                    robot.follower.follow(hiveSteps.first())
+                    hiveSteps = hiveSteps.drop(1)
+                } else if (!robot.follower.holding()) {
+                    hiveTarget?.let { robot.follower.hold(it) }
+                }
+            }
+        }
+        .setDone { gamepad1.right_bumper || (sticksReleased && sticksMoved()) }
+        .setEnd {
+            drivingToHive = false
+            robot.follower.stop()
+            robot.updateFollower() // zero Pedro's motor powers before the sticks take over
+        }
+
     fun buildDriverControls() {
         val driver = CommandGamepad(gamepad1)
         val operator = CommandGamepad(gamepad2)
@@ -255,6 +306,9 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
                 heldPose = null
             }
         )
+
+        driver.y.onTrue(instant { awayFromDriver = robot.follower.pose().heading() })
+        driver.a.onTrue(driveToHive())
 
         // Operator Controls
         operator.rightBumper.onTrue(parallel(robot.intake.intake(), robot.indexer.feed()))

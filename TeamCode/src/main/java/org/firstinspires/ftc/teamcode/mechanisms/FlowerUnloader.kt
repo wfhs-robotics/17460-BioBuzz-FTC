@@ -17,7 +17,6 @@ class FlowerUnloader : Mechanism {
     init {
         flowerUnloader1.setPwmRange(500.0, 2500.0)
         flowerUnloader2.setPwmRange(500.0, 2500.0)
-        flowerUnloader2.direction = NextMotor.Direction.REVERSE
         flowerUnloader1.position = liftPos
         flowerUnloader2.position = liftPos
     }

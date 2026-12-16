@@ -7,8 +7,8 @@ object Dimensions {
     const val fieldCenter = fieldLength / 2.0 // 70.75 inches
 
     // Robot (Inches)
-    const val robotWidth = 13.3
-    const val robotLength = 15.0
+    const val robotWidth = 15.0
+    const val robotLength = 18.0
     const val robotWidthCenter = robotWidth / 2.0
     const val robotLengthCenterBack = robotLength / 2.0
     const val robotLengthCenterIntake = robotLength - robotLengthCenterBack
