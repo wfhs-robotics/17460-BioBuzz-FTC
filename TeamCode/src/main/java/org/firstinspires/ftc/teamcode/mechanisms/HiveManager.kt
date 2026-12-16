@@ -18,10 +18,7 @@ class HiveManager : Mechanism {
     val HIVE_PITCH_TOLERANCE = 5
     var hiveOnRight = true
 
-    /**
-     * The four tags on the hive we are shooting at, in left-to-right order as the camera sees them.
-     * Right side of the field (low Y) = audience tags, left side (high Y) = scoring tags.
-     */
+
     val targetTagIds: List<Int>
         get() = when {
             PoseManager.redAlliance -> if (hiveOnRight) RED_AUDIENCE_TAGS else RED_SCORING_TAGS

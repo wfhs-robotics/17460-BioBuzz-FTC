@@ -6,13 +6,16 @@ import dev.nextftc.robot.opmode.NextTeleop
 import dev.nextftc.robot.triggers.CommandGamepad
 import dev.nextftc.units.RotationsPerMinute
 import org.firstinspires.ftc.teamcode.MyRobot
-import org.firstinspires.ftc.teamcode.mechanisms.Shooter
+import org.firstinspires.ftc.teamcode.core.ShooterSettings
+import org.firstinspires.ftc.teamcode.utils.panelFor
 
 @NextTeleop(name = "Shooter Test & Tune")
 class ShooterTuner(val myRobot: MyRobot) : NextOpMode(myRobot) {
 
-    private var targetVel = Shooter.SHOOT_RPM
+    private var targetVel = ShooterSettings.shootRpm
+    private val panel = panelFor(telemetry)
     private var active = false
+    private var lastSetting = targetVel
 
     override fun start() {
         val driver = CommandGamepad(gamepad1)
@@ -37,15 +40,22 @@ class ShooterTuner(val myRobot: MyRobot) : NextOpMode(myRobot) {
     }
 
     override fun periodic() {
+        // A new speed from the robot page replaces the D-pad speed
+        if (ShooterSettings.shootRpm != lastSetting) {
+            lastSetting = ShooterSettings.shootRpm
+            targetVel = lastSetting
+            if (active) myRobot.shooter.setTargetSpeed(targetVel)
+        }
+
         val currentVelocity = myRobot.shooter.shooterMotor.encoderVelocity.into(RotationsPerMinute)
         val power = myRobot.shooter.shooterMotor.throttle
 
-        telemetry.addData("Active", active)
-        telemetry.addData("Target Velocity (RPM)", targetVel)
-        telemetry.addData("Current Velocity (RPM)", "%.1f".format(currentVelocity))
-        telemetry.addData("Error (RPM)", "%.1f".format(targetVel - currentVelocity))
-        telemetry.addData("Motor Power", "%.3f".format(power))
-        telemetry.update()
+        panel.addData("Active", active)
+        panel.addData("Target Velocity (RPM)", targetVel)
+        panel.addData("Current Velocity (RPM)", "%.1f".format(currentVelocity))
+        panel.addData("Error (RPM)", "%.1f".format(targetVel - currentVelocity))
+        panel.addData("Motor Power", "%.3f".format(power))
+        panel.update()
     }
 
     override fun end() {

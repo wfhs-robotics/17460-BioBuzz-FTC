@@ -22,7 +22,6 @@ class Drivetrain : Mechanism {
         backLeft.direction = NextMotor.Direction.REVERSE
     }
 
-    /** Drives from the sticks, except while [paused] is true (Pedro has the motors). */
     fun startDrive(gamepad: Gamepad, paused: () -> Boolean = { false }) {
         val drive = mecanumDrive(frontLeft, frontRight, backLeft, backRight, gamepad)
         Commands.infinite {

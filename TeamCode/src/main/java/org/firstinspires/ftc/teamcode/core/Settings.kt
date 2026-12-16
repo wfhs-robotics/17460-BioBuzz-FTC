@@ -1,0 +1,45 @@
+package org.firstinspires.ftc.teamcode.core
+
+import com.acmerobotics.dashboard.config.Config
+
+// Every number here can be changed live from http://192.168.43.1:8080/dash/robot.html
+// Changes are lost when the Robot Controller app restarts, so paste the good ones back here.
+
+@Config("Shooter")
+object ShooterSettings {
+    @Volatile @JvmField var shootRpm = 3000.0
+    @Volatile @JvmField var kS = 0.06
+    @Volatile @JvmField var kV = 0.000167
+    @Volatile @JvmField var kP = 0.0008
+}
+
+@Config("Hood")
+object HoodSettings {
+    @Volatile @JvmField var teleopAngle = 35.0
+    @Volatile @JvmField var autoAngle = 35.0
+    @Volatile @JvmField var stepDegrees = 5.0
+}
+
+@Config("Gate")
+object GateSettings {
+    @Volatile @JvmField var openPos = 0.7
+    @Volatile @JvmField var closePos = 0.4
+}
+
+@Config("Unloader")
+object UnloaderSettings {
+    @Volatile @JvmField var liftPos = 0.0
+    @Volatile @JvmField var lowerPos = 0.3
+}
+
+@Config("Feeding")
+object FeedingSettings {
+    @Volatile @JvmField var intakePower = 0.5
+    @Volatile @JvmField var indexerPower = 0.5
+}
+
+@Config("Auto")
+object AutoSettings {
+    @Volatile @JvmField var spinUpMs = 400.0
+    @Volatile @JvmField var feedMs = 3200.0
+}

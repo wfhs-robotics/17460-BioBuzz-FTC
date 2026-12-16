@@ -11,11 +11,14 @@ import dev.nextftc.robot.opmode.NextTeleop
 import dev.nextftc.robot.triggers.CommandGamepad
 import dev.nextftc.units.RotationsPerMinute
 import org.firstinspires.ftc.teamcode.MyRobot
+import org.firstinspires.ftc.teamcode.core.HoodSettings
 import org.firstinspires.ftc.teamcode.core.PoseManager
 import org.firstinspires.ftc.teamcode.mechanisms.HiveSide
 import org.firstinspires.ftc.teamcode.opmodes.OpModeStorage
 import org.firstinspires.ftc.teamcode.utils.RobotLogger
 import org.firstinspires.ftc.teamcode.utils.ZoneDetection
+import org.firstinspires.ftc.teamcode.utils.panelFor
+import org.firstinspires.ftc.teamcode.utils.sendPoseToPanel
 
 private const val TELEMETRY_INTERVAL: Int = 250
 private const val CAMERA_READS_TO_CONFIRM = 10
@@ -53,6 +56,7 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
     private var sameSideReads = 0
     private var cameraError = false
 
+    private val panel = panelFor(telemetry)
     private var logger: RobotLogger? = null
 
     init {
@@ -142,11 +146,12 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         robot.follower.setPose(selectedPose)
         robot.updateFollower()
 
-        telemetry.addData("Alliance (A to toggle)", if (PoseManager.redAlliance) "RED" else "BLUE")
-        telemetry.addData("Start Pose", startPoseSource())
-        telemetry.addData("Selected Pose", selectedPose)
-        telemetry.addLine("X: FarBlue Start | B: FarRed Start | Y: Automatic")
-        telemetry.update()
+        panel.addData("Alliance (A to toggle)", if (PoseManager.redAlliance) "RED" else "BLUE")
+        panel.addData("Start Pose", startPoseSource())
+        panel.addData("Selected Pose", selectedPose)
+        sendPoseToPanel(selectedPose)
+        panel.addLine("X: FarBlue Start | B: FarRed Start | Y: Automatic")
+        panel.update()
     }
 
     override fun start() {
@@ -166,7 +171,7 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         robot.drivetrain.startDrive(gamepad1) { gamepad1.right_bumper }
         robot.gate.close().schedule()
         robot.flowerUnloader.lift().schedule()
-        robot.turretHood.setTargetAngle(35.0)
+        robot.turretHood.setTargetAngle(HoodSettings.teleopAngle)
     }
 
     override fun periodic() {
@@ -195,18 +200,19 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
             lastTelemetryTime = now
             val rpm = robot.shooter.shooterMotor.encoderVelocity.into(RotationsPerMinute)
 
-            telemetry.addData("Alliance", if (PoseManager.redAlliance) "RED" else "BLUE")
-            telemetry.addData("In Shooting Zone", inShootingZone)
-            telemetry.addData("Robot Pos", robot.follower.pose())
-            telemetry.addData("Shooter Target RPM", robot.shooter.targetRpm)
-            telemetry.addData("Shooter RPM", rpm)
-            telemetry.addData("Loop Time", "%.2f ms".format(loopTime))
-            //telemetry.addData("Target Pos", robot.hiveManager.getTargetPose())
-            telemetry.addData("Hood Angle", "%.1f°".format(robot.turretHood.effectiveAngleDegrees))
-            telemetry.addData("Hood Servo Pos", "%.3f".format(robot.turretHood.effectiveServoPosition))
-            telemetry.addData("Hood Trim", "%.3f".format(robot.turretHood.manualOffset))
-            telemetry.addData("Loop Hz", "%.2f".format(1000.0 / loopTime))
-            telemetry.update()
+            panel.addData("Alliance", if (PoseManager.redAlliance) "RED" else "BLUE")
+            sendPoseToPanel(pose)
+            panel.addData("In Shooting Zone", inShootingZone)
+            panel.addData("Robot Pos", robot.follower.pose())
+            panel.addData("Shooter Target RPM", robot.shooter.targetRpm)
+            panel.addData("Shooter RPM", rpm)
+            panel.addData("Loop Time", "%.2f ms".format(loopTime))
+            //panel.addData("Target Pos", robot.hiveManager.getTargetPose())
+            panel.addData("Hood Angle", "%.1f°".format(robot.turretHood.effectiveAngleDegrees))
+            panel.addData("Hood Servo Pos", "%.3f".format(robot.turretHood.effectiveServoPosition))
+            panel.addData("Hood Trim", "%.3f".format(robot.turretHood.manualOffset))
+            panel.addData("Loop Hz", "%.2f".format(1000.0 / loopTime))
+            panel.update()
 
             logger?.log(
                 System.currentTimeMillis() - startSystemTime,
@@ -260,8 +266,8 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         operator.dpadLeft.onTrue(robot.flowerUnloader.lift())
         operator.dpadRight.onTrue(robot.flowerUnloader.lower())
 
-        operator.dpadUp.onTrue(instant { robot.turretHood.adjustAngleDegrees(5.0) })
-        operator.dpadDown.onTrue(instant { robot.turretHood.adjustAngleDegrees(-5.0) })
+        operator.dpadUp.onTrue(instant { robot.turretHood.adjustAngleDegrees(HoodSettings.stepDegrees) })
+        operator.dpadDown.onTrue(instant { robot.turretHood.adjustAngleDegrees(-HoodSettings.stepDegrees) })
 
         operator.x.onTrue(parallel(robot.indexer.feed(), robot.intake.intake(), robot.gate.open()))
         operator.x.onFalse(parallel(robot.indexer.stop(), robot.intake.stop(), robot.gate.close()))

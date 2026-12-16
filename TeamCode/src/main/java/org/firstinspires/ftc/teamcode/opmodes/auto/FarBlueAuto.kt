@@ -15,14 +15,18 @@ import dev.nextftc.hardware.RobotController
 import dev.nextftc.robot.opmode.NextAutonomous
 import dev.nextftc.robot.opmode.NextOpMode
 import org.firstinspires.ftc.teamcode.MyRobot
+import org.firstinspires.ftc.teamcode.core.AutoSettings
+import org.firstinspires.ftc.teamcode.core.HoodSettings
 import org.firstinspires.ftc.teamcode.core.PoseManager
 import org.firstinspires.ftc.teamcode.opmodes.OpModeStorage
 import org.firstinspires.ftc.teamcode.pedro.Constants
+import org.firstinspires.ftc.teamcode.utils.panelFor
 
 @NextAutonomous("FarBlueAuto", "Auto", "MainTeleOp")
 class FarBlueAuto(val robot: MyRobot) : NextOpMode(robot) {
     private var _follower: Follower? = null
     private val poseFactory = PoseFactory.degrees()
+    private val panel = panelFor(telemetry)
 
     // Poses
     private val start = poseFactory.of(84.0, 136.0, 270.0)
@@ -58,9 +62,9 @@ class FarBlueAuto(val robot: MyRobot) : NextOpMode(robot) {
 
     // Shoot Routine
     val shootRoutine: Command = sequential(
-        robot.turretHood.toPos(0.0),
+        robot.turretHood.toAngle(HoodSettings.autoAngle),
         robot.shooter.shoot(),
-        waitMs(400.0),          // Spin-up wait
+        waitMs(AutoSettings.spinUpMs),          // Spin-up wait
 
         // Open gate AND run indexer AND run intake together to feed balls
         parallel(
@@ -68,7 +72,7 @@ class FarBlueAuto(val robot: MyRobot) : NextOpMode(robot) {
             robot.indexer.feed(),
             robot.intake.intake()
         ),
-        waitMs(3200.0),         // Fire balls
+        waitMs(AutoSettings.feedMs),         // Fire balls
 
         // Stop feeding, intake, gate, and shooter
         parallel(
@@ -99,7 +103,7 @@ class FarBlueAuto(val robot: MyRobot) : NextOpMode(robot) {
         parallel(
             follow(follower, endShootPath()),
             robot.shooter.shoot(),
-            robot.turretHood.toPos(0.0)
+            robot.turretHood.toAngle(HoodSettings.autoAngle)
         ),
         shootRoutine,
         // 7. Drive back out the way we came, then park
@@ -127,15 +131,15 @@ class FarBlueAuto(val robot: MyRobot) : NextOpMode(robot) {
     override fun periodic() {
         follower.update() // NextFTC runs the command scheduler after each periodic()
 
-        telemetry.addData("x", follower.pose().x())
-        telemetry.addData("y", follower.pose().y())
-        telemetry.addData("heading", follower.pose().heading())
+        panel.addData("x", follower.pose().x())
+        panel.addData("y", follower.pose().y())
+        panel.addData("heading", follower.pose().heading())
 
         if (follower.currentPath() != null) {
-            telemetry.addData("Current path distance remaining", follower.distanceToEndpoint())
-            telemetry.addData("Path number", follower.pathIndex())
+            panel.addData("Current path distance remaining", follower.distanceToEndpoint())
+            panel.addData("Path number", follower.pathIndex())
         }
-        telemetry.update()
+        panel.update()
     }
 
     override fun end() {

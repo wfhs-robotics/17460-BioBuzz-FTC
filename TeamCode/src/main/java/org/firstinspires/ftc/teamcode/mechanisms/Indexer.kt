@@ -5,13 +5,13 @@ import dev.nextftc.hardware.actuators.NextMotor
 import dev.nextftc.hardware.actuators.NextServo
 import dev.nextftc.robot.Mechanism
 import org.firstinspires.ftc.teamcode.core.Config
+import org.firstinspires.ftc.teamcode.core.FeedingSettings
 import kotlin.math.abs
 
 class Indexer : Mechanism {
     private val indexer = NextMotor(Config.indexer.deviceName)
 
-    @JvmField var feedPower = 0.5
-    @JvmField var reversePower = -0.5
+    private val power get() = FeedingSettings.indexerPower.coerceIn(0.0, 1.0)
 
 
 
@@ -24,11 +24,11 @@ class Indexer : Mechanism {
         indexer.zeroPowerBehavior = NextMotor.ZeroPowerBehavior.FLOAT
     }
     fun feed(): Command = instant {
-        indexer.throttle = feedPower
+        indexer.throttle = power
     }.requiring(this)
 
     fun reverse(): Command = instant {
-        indexer.throttle = reversePower
+        indexer.throttle = -power
     }.requiring(this)
 
     fun stop(): Command = instant {

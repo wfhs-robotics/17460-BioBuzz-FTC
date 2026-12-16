@@ -4,17 +4,19 @@ import dev.nextftc.robot.opmode.NextOpMode
 import dev.nextftc.robot.opmode.NextTeleop
 import org.firstinspires.ftc.teamcode.MyRobot
 import org.firstinspires.ftc.teamcode.core.PoseManager
+import org.firstinspires.ftc.teamcode.utils.panelFor
 
 @NextTeleop("VisionTest")
 class VisionTest(val robot: MyRobot) : NextOpMode(robot) {
     private val hiveManager get() = robot.hiveManager
+    private val panel = panelFor(telemetry)
 
     override fun start() {
-        telemetry.addLine("HuskyLens initialized")
-        telemetry.addData("Alliance", if (PoseManager.redAlliance) "RED" else "BLUE")
-        telemetry.addData("Hive Side", if (hiveManager.hiveOnRight) "RIGHT" else "LEFT")
-        telemetry.addLine("Press START to read detections")
-        telemetry.update()
+        panel.addLine("HuskyLens initialized")
+        panel.addData("Alliance", if (PoseManager.redAlliance) "RED" else "BLUE")
+        panel.addData("Hive Side", if (hiveManager.hiveOnRight) "RIGHT" else "LEFT")
+        panel.addLine("Press START to read detections")
+        panel.update()
     }
 
     override fun periodic() {
@@ -25,21 +27,21 @@ class VisionTest(val robot: MyRobot) : NextOpMode(robot) {
 
         hiveManager.updateVision()
 
-            telemetry.addLine("X: Blue | B: Red | Dpad Left/Right: Hive Side")
-            telemetry.addData("Alliance", if (PoseManager.redAlliance) "RED" else "BLUE")
-            telemetry.addData("Looking For Tags", hiveManager.targetTagIds)
-            telemetry.addData("Visible Tags", hiveManager.visibleTagIds)
-            telemetry.addData("Raw HuskyLens IDs", hiveManager.rawHuskyIds)
-            telemetry.addData("Target Visible", hiveManager.targetVisible)
-            telemetry.addData("Hive Side", if (hiveManager.hiveOnRight) "RIGHT" else "LEFT")
-            telemetry.addData(
+            panel.addLine("X: Blue | B: Red | Dpad Left/Right: Hive Side")
+            panel.addData("Alliance", if (PoseManager.redAlliance) "RED" else "BLUE")
+            panel.addData("Looking For Tags", hiveManager.targetTagIds)
+            panel.addData("Visible Tags", hiveManager.visibleTagIds)
+            panel.addData("Raw HuskyLens IDs", hiveManager.rawHuskyIds)
+            panel.addData("Target Visible", hiveManager.targetVisible)
+            panel.addData("Hive Side", if (hiveManager.hiveOnRight) "RIGHT" else "LEFT")
+            panel.addData(
                 "Horizontal Offset (px)",
                 hiveManager.targetHorizontalPixelOffset
             )
-            telemetry.addData(
+            panel.addData(
                 "Vertical Offset (px)",
                 hiveManager.targetVerticalPixelOffset
             )
-            telemetry.update()
+            panel.update()
     }
 }

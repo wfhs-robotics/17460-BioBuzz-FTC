@@ -7,6 +7,7 @@ import dev.nextftc.robot.Mechanism
 import dev.nextftc.units.rotations
 import dev.nextftc.units.rotationsPerMinute
 import org.firstinspires.ftc.teamcode.core.Config
+import org.firstinspires.ftc.teamcode.core.ShooterSettings
 
 class Shooter : Mechanism {
     val shooterMotor = NextMotor(
@@ -21,18 +22,38 @@ class Shooter : Mechanism {
     init {
         shooterMotor.zeroPowerBehavior = NextMotor.ZeroPowerBehavior.FLOAT
         shooterMotor.direction = NextMotor.Direction.REVERSE
+        applyGains()
+    }
+
+    private fun applyGains() {
         shooterMotor.velocityConstants.apply {
-            kV = 0.000167 // 1.0 / 6000 RPM
-            kS = 0.06      // +6% power to overcome friction
-            kP = 0.0008   // +0.08 power per 100 RPM error
+            kV = ShooterSettings.kV
+            kS = ShooterSettings.kS
+            kP = ShooterSettings.kP
         }
     }
 
+    // True while running at ShooterSettings.shootRpm, so a change on the robot page acts right away
+    private var followingSetting = false
+
+    override fun periodic() {
+        applyGains()
+        if (followingSetting && targetRpm != settingRpm()) runAt(settingRpm())
+    }
+
+    private fun settingRpm() = ShooterSettings.shootRpm.coerceIn(0.0, MAX_RPM)
+
     fun shoot(): Command = instant {
-        setTargetSpeed(SHOOT_RPM)
+        followingSetting = true
+        runAt(settingRpm())
     }
 
     fun setTargetSpeed(rpm: Double) {
+        followingSetting = false
+        runAt(rpm)
+    }
+
+    private fun runAt(rpm: Double) {
         targetRpm = rpm.coerceAtLeast(0.0)
         if (rpm <= 0.0) {
             shooterMotor.setVelocitySetpoint((0.0).rotationsPerMinute)
@@ -47,6 +68,6 @@ class Shooter : Mechanism {
     }
 
     companion object {
-        const val SHOOT_RPM = 3000.0
+        const val MAX_RPM = 6000.0
     }
 }

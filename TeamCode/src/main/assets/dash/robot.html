@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>17460 Robot</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #000000; --card: #0c0c0c; --ink: #f5f5f5; --dim: #a6a6a6; --line: #2e2e2e;
+  --honey: #ffc52e; --honey-soft: #33290d; --good: #5fcf8c; --bad: #ff7a6e; --bad-soft: #3a1714;
+  --red: #ff6459; --blue: #6fa0ff; --field: #141414;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+button { border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 8px 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--honey); outline-offset: 1px; }
+#stop { background: #c3261c; border-color: #c3261c; color: #fff; padding: 8px 26px; font-size: 17px; }
+#apply { background: var(--honey); border-color: var(--honey); color: #1d1c19; }
+
+header { position: sticky; top: 0; z-index: 2; background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+header h1 { margin: 0; font-size: 20px; font-weight: 800; }
+#link { font-weight: 600; }
+#link::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--bad); margin-right: 7px; }
+.online #link::before { background: var(--good); }
+#run { display: flex; gap: 8px; margin-left: auto; align-items: center; flex-wrap: wrap; }
+#opmode { padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); max-width: 220px; }
+
+#alert { margin: 12px 16px 0; padding: 10px 14px; border-radius: 6px; background: var(--bad-soft); color: var(--bad); font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+#alert:empty { display: none; }
+
+main { padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; max-width: 1500px; margin: 0 auto; }
+.col { display: grid; gap: 16px; min-width: 0; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+h2 { margin: 0 0 10px; font-size: 16px; font-weight: 700; }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.note { color: var(--dim); font-size: 14px; }
+.stale .live { opacity: .45; }
+
+.rpm { display: flex; gap: 28px; margin-bottom: 8px; }
+.rpm b { display: block; font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.key::before { content: ""; display: inline-block; width: 16px; height: 0; border-top: 3px solid var(--honey); margin-right: 6px; vertical-align: middle; }
+.key.target::before { border-top: 3px dashed var(--dim); }
+canvas { display: block; width: 100%; }
+#graph { height: 170px; }
+#field { aspect-ratio: 1; max-width: 460px; margin: 0 auto; }
+
+.groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px 24px; }
+.groups h3 { margin: 0 0 2px; font-size: 15px; }
+.groups .note { margin: 0 0 6px; font-size: 13px; }
+.row { display: grid; grid-template-columns: 1fr 104px 34px; gap: 8px; align-items: center; padding: 3px 0; }
+.row input { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); text-align: right; font-variant-numeric: tabular-nums; }
+.row input[type=checkbox] { width: 20px; height: 20px; justify-self: end; }
+.row span { color: var(--dim); font-size: 13px; }
+.row.changed input { background: var(--honey-soft); border-color: var(--honey); }
+.row.invalid input { background: var(--bad-soft); border-color: var(--bad); }
+.row .msg { grid-column: 1 / -1; color: var(--bad); font-size: 13px; }
+.row .msg:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+#saved { font-size: 14px; color: var(--dim); }
+#copybox { width: 100%; height: 190px; margin-top: 10px; font: 13px/1.4 Consolas, monospace; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 8px; }
+
+table { width: 100%; border-collapse: collapse; }
+td { padding: 5px 0; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+td:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; padding-left: 14px; }
+#lines { margin: 8px 0 0; color: var(--dim); font-size: 14px; white-space: pre-wrap; }
+
+@media (max-width: 900px) {
+  main { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  #run { margin-left: 0; width: 100%; }
+  #stop { margin-left: auto; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>17460</h1>
+  <span id="link" role="status">Connecting</span>
+  <span id="mode"></span>
+  <span id="battery"></span>
+  <div id="run">
+    <select id="opmode" aria-label="OpMode"></select>
+    <button id="init">Init</button>
+    <button id="start">Start</button>
+    <button id="stop">STOP</button>
+  </div>
+</header>
+<div id="alert" role="alert"></div>
+<main>
+  <div class="col">
+    <section>
+      <h2>Shooter</h2>
+      <div class="live">
+        <div class="rpm">
+          <div><b id="now">--</b><span class="key">Actual RPM</span></div>
+          <div><b id="target">--</b><span class="key target">Target RPM</span></div>
+        </div>
+        <canvas id="graph" aria-label="Shooter speed over the last 20 seconds"></canvas>
+      </div>
+    </section>
+    <section>
+      <div class="head"><h2>Settings</h2><span class="note">Resets when the robot app restarts</span></div>
+      <div class="groups" id="groups"><p class="note">Connect to the robot to see its settings.</p></div>
+      <div class="bar">
+        <button id="apply" disabled>Apply</button>
+        <button id="undo" disabled>Undo edits</button>
+        <button id="copy" disabled>Copy values</button>
+        <span id="saved" role="status"></span>
+      </div>
+      <textarea id="copybox" aria-label="Values to paste into Settings.kt" readonly hidden></textarea>
+    </section>
+  </div>
+  <div class="col">
+    <section>
+      <div class="head"><h2>Field</h2><span class="note" id="pose">No position yet</span></div>
+      <div class="live"><canvas id="field" aria-label="Robot position on the field"></canvas></div>
+    </section>
+    <section>
+      <div class="head"><h2>Telemetry</h2><span class="note" id="age"></span></div>
+      <div class="live">
+        <table><tbody id="data"><tr><td class="note">Init an OpMode to see its data.</td></tr></tbody></table>
+        <p id="lines"></p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+// Labels and safe ranges. A setting that isn't listed still shows up, just with no range.
+const GROUPS = {
+  Shooter: { object: 'ShooterSettings', note: 'Works right away', items: {
+    shootRpm: ['Speed', 'RPM', 0, 6000], kS: ['kS', '', 0, 0.5], kV: ['kV', '', 0, 0.001], kP: ['kP', '', 0, 0.01] } },
+  Hood: { object: 'HoodSettings', note: 'TeleOp angle: next Start. Auto angle: next Init.', items: {
+    teleopAngle: ['TeleOp angle', 'deg', 0, 35], autoAngle: ['Auto angle', 'deg', 0, 35], stepDegrees: ['D-pad step', 'deg', 0, 15] } },
+  Gate: { object: 'GateSettings', note: 'Next time it moves', items: {
+    openPos: ['Open', '', 0, 1], closePos: ['Closed', '', 0, 1] } },
+  Unloader: { object: 'UnloaderSettings', note: 'Next time it moves', items: {
+    liftPos: ['Lifted', '', 0, 1], lowerPos: ['Lowered', '', 0, 1] } },
+  Feeding: { object: 'FeedingSettings', note: 'Next button press', items: {
+    intakePower: ['Intake power', '', 0, 1], indexerPower: ['Indexer power', '', 0, 1] } },
+  Auto: { object: 'AutoSettings', note: 'Next Init', items: {
+    spinUpMs: ['Spin-up wait', 'ms', 0, 10000], feedMs: ['Feeding time', 'ms', 0, 10000] } }
+};
+const FIELD = 141.5, GRAPH_MS = 20000;
+const host = new URLSearchParams(location.search).get('host') || location.hostname || '192.168.43.1';
+
+let ws = null, online = false, lastHeard = 0, lastData = 0;
+let status = {}, config = null, pose = null, samples = [];
+const draft = new Map();   // "Group.key" -> text typed but not applied
+const rows = new Map();    // "Group.key" -> { row, input, msg }
+let pending = null;        // values sent, waiting for the robot to report them back
+
+// ---------- connection ----------
+function connect() {
+  const socket = ws = new WebSocket('ws://' + host + ':8000');
+  const opened = Date.now();
+  lastHeard = opened;
+  socket.onopen = () => { if (socket === ws) { lastHeard = Date.now(); send({ type: 'GET_ROBOT_STATUS' }); } };
+  socket.onmessage = e => {
+    if (socket !== ws) return;
+    lastHeard = Date.now();
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    setOnline(true);
+    receive(m);
+  };
+  socket.onclose = () => { if (socket === ws) { setOnline(false); ws = null; setTimeout(connect, 1000); } };
+}
+function send(m) {
+  if (!ws || ws.readyState !== 1) return false;
+  ws.send(JSON.stringify(m));
+  return true;
+}
+function setOnline(on) {
+  if (on === online) return;
+  online = on;
+  document.body.classList.toggle('online', on);
+  $('link').textContent = on ? 'Connected' : 'Not connected, retrying';
+  if (!on) {
+    status = {};
+    if (pending) { pending = null; $('saved').textContent = 'Connection lost. Check the values after it reconnects.'; }
+  }
+  showStatus(); showButtons(); showAge();
+}
+setInterval(() => {
+  send({ type: 'GET_ROBOT_STATUS' });
+  // Wi-Fi can vanish without the socket noticing
+  if (ws && Date.now() - lastHeard > 4000) {
+    const dead = ws; ws = null; setOnline(false);
+    try { dead.close(); } catch {}
+    connect();
+  }
+}, 1000);
+
+function receive(m) {
+  if (m.type === 'RECEIVE_ROBOT_STATUS') {
+    const before = status.activeOpMode;
+    status = m.status || {};
+    if (before !== undefined && before !== status.activeOpMode && isReal(status.activeOpMode)) clearData();
+    showStatus();
+  } else if (m.type === 'RECEIVE_OP_MODE_LIST') {
+    showOpModes(m.opModeInfoList || []);
+  } else if (m.type === 'RECEIVE_CONFIG') {
+    receiveConfig(m.configRoot);
+  } else if (m.type === 'RECEIVE_TELEMETRY') {
+    if (!m.telemetry.length) clearData(); else receiveTelemetry(m.telemetry);
+  }
+}
+
+// ---------- OpModes ----------
+const isReal = name => !!name && !name.startsWith('$');
+function showStatus() {
+  const name = status.activeOpMode, state = status.activeOpModeStatus;
+  $('mode').textContent = !online ? '' : isReal(name) && state !== 'STOPPED' ? name + ': ' + (state === 'INIT' ? 'ready to start' : 'running') : 'No OpMode running';
+  $('battery').textContent = status.batteryVoltage > 0 ? status.batteryVoltage.toFixed(1) + ' V' : '';
+  $('alert').textContent = [status.errorMessage, status.warningMessage].filter(Boolean).join('\n');
+  showButtons();
+}
+function showOpModes(list) {
+  const was = $('opmode').value;
+  $('opmode').replaceChildren(...list.map(o => new Option(o.name, o.name)));
+  if (list.some(o => o.name === was)) $('opmode').value = was;
+  else if (list.some(o => o.name === 'MainTeleOp')) $('opmode').value = 'MainTeleOp';
+  showButtons();
+}
+function showButtons() {
+  const state = isReal(status.activeOpMode) ? status.activeOpModeStatus : 'STOPPED';
+  $('init').disabled = !online || state === 'RUNNING' || !$('opmode').value;
+  $('start').disabled = !online || state !== 'INIT';
+  $('stop').disabled = !online;
+  $('apply').disabled = !online || !draft.size || !!pending;
+  $('undo').disabled = !draft.size;
+  $('copy').disabled = !config;
+}
+$('init').onclick = () => send({ type: 'INIT_OP_MODE', opModeName: $('opmode').value });
+$('start').onclick = () => send({ type: 'START_OP_MODE' });
+$('stop').onclick = () => send({ type: 'STOP_OP_MODE' });
+
+// ---------- settings ----------
+const children = v => (v && v.__type === 'custom' && v.__value) || {};
+const order = (names, known) => [...known.filter(n => names.includes(n)), ...names.filter(n => !known.includes(n)).sort()];
+const variable = id => { const [g, k] = id.split('.'); return children(children(config)[g])[k]; };
+
+function receiveConfig(root) {
+  config = root;
+  const ids = [];
+  for (const g of order(Object.keys(children(root)), Object.keys(GROUPS)))
+    for (const k of order(Object.keys(children(children(root)[g])), Object.keys(GROUPS[g]?.items || {})))
+      if (['double', 'float', 'int', 'long', 'boolean', 'string'].includes(children(children(root)[g])[k].__type)) ids.push(g + '.' + k);
+  if (ids.join() !== [...rows.keys()].join()) buildSettings(ids);
+  if (pending) {
+    const done = Object.entries(pending.values).every(([id, v]) => variable(id)?.__value === v);
+    if (done) {
+      // Keep anything typed again after Apply was pressed
+      for (const id in pending.values) if (draft.get(id) === pending.text[id]) draft.delete(id);
+      const n = Object.keys(pending.values).length;
+      pending = null;
+      $('saved').textContent = n + (n === 1 ? ' change' : ' changes') + ' saved on the robot';
+    }
+  }
+  for (const id of [...draft.keys()]) if (!variable(id)) draft.delete(id);
+  for (const id of rows.keys()) showRow(id);
+  showButtons();
+}
+
+function buildSettings(ids) {
+  rows.clear();
+  const groups = new Map();
+  for (const id of ids) {
+    const [g, k] = id.split('.'), known = GROUPS[g], [label, unit] = known?.items[k] || [k, ''];
+    if (!groups.has(g)) {
+      const box = document.createElement('div'), h = document.createElement('h3'), p = document.createElement('p');
+      h.textContent = g; p.className = 'note'; p.textContent = known?.note || '';
+      box.append(h, p); groups.set(g, box);
+    }
+    const row = document.createElement('label'), name = document.createElement('div'), input = document.createElement('input'),
+      u = document.createElement('span'), msg = document.createElement('div');
+    const type = variable(id).__type;
+    row.className = 'row'; name.textContent = label; u.textContent = unit; msg.className = 'msg';
+    input.type = type === 'boolean' ? 'checkbox' : 'text';
+    if (type !== 'boolean' && type !== 'string') input.inputMode = 'decimal';
+    input.dataset.id = id;
+    input.oninput = () => {
+      draft.set(id, type === 'boolean' ? String(input.checked) : input.value);
+      const r = read(id);
+      if (!r.error && r.value === variable(id).__value) draft.delete(id);
+      $('saved').textContent = '';
+      mark(id); showButtons();
+    };
+    input.onkeydown = e => { if (e.key === 'Enter') apply(); };
+    row.append(name, input, u, msg);
+    groups.get(g).append(row);
+    rows.set(id, { input, row, msg });
+  }
+  $('groups').replaceChildren(...groups.values());
+}
+
+function showRow(id) {
+  const { input } = rows.get(id), text = draft.get(id), value = variable(id).__value;
+  if (input.type === 'checkbox') input.checked = text === undefined ? value : text === 'true';
+  else { const want = text === undefined ? format(value) : text; if (input.value !== want) input.value = want; }
+  mark(id);
+}
+function mark(id) {
+  const { row, msg } = rows.get(id), changed = draft.has(id), r = changed ? read(id) : {};
+  row.classList.toggle('changed', changed && !r.error);
+  row.classList.toggle('invalid', !!r.error);
+  msg.textContent = r.error || '';
+}
+// Plain decimals, never 1.67e-4
+const format = v => typeof v === 'number' ? (Math.abs(v) < 1e-3 && v !== 0 ? v.toFixed(12).replace(/0+$/, '') : String(v)) : String(v);
+
+function read(id) {
+  const [g, k] = id.split('.'), type = variable(id).__type, text = draft.get(id).trim();
+  if (type === 'boolean') return { value: text === 'true' };
+  if (type === 'string') return { value: draft.get(id) };
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(text)) return { error: 'Enter a number' };
+  const value = Number(text), [, , min = -Infinity, max = Infinity] = GROUPS[g]?.items[k] || [];
+  if (!Number.isFinite(value)) return { error: 'Enter a number' };
+  if ((type === 'int' || type === 'long') && !Number.isInteger(value)) return { error: 'Enter a whole number' };
+  if (value < min || value > max) return { error: 'Must be ' + min + ' to ' + max };
+  return { value };
+}
+
+function apply() {
+  if ($('apply').disabled) return;
+  const values = {}, text = {}, diff = {};
+  for (const [id, t] of draft) {
+    const r = read(id);
+    if (r.error) { $('saved').textContent = 'Nothing sent. Fix the red values first.'; rows.get(id).input.focus(); return; }
+    const [g, k] = id.split('.');
+    values[id] = r.value; text[id] = t;
+    (diff[g] ||= { __type: 'custom', __value: {} }).__value[k] = { __type: variable(id).__type, __value: r.value };
+  }
+  if (!send({ type: 'SAVE_CONFIG', configDiff: { __type: 'custom', __value: diff } })) { $('saved').textContent = 'Not sent, no connection.'; return; }
+  const mine = pending = { values, text };
+  $('saved').textContent = 'Saving';
+  setTimeout(() => { if (pending === mine) { pending = null; $('saved').textContent = 'The robot did not confirm. Try Apply again.'; showButtons(); } }, 3000);
+  showButtons();
+}
+$('apply').onclick = apply;
+$('undo').onclick = () => { draft.clear(); $('saved').textContent = ''; for (const id of rows.keys()) showRow(id); showButtons(); };
+
+$('copy').onclick = async () => {
+  let out = '', last = '';
+  for (const id of rows.keys()) {
+    const [g, k] = id.split('.'), v = variable(id);
+    if (g !== last) { out += (last ? '}\n\n' : '') + 'object ' + (GROUPS[g]?.object || g) + ' {\n'; last = g; }
+    let t = v.__type === 'string' ? JSON.stringify(v.__value) : format(v.__value);
+    if (v.__type === 'double' && !t.includes('.')) t += '.0';
+    out += '    @Volatile @JvmField var ' + k + ' = ' + t + '\n';
+  }
+  out += '}\n';
+  const box = $('copybox');
+  box.hidden = false; box.value = out; box.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  $('saved').textContent = (ok ? 'Copied the values on the robot.' : 'Select the text below and copy it.') + ' Paste them into Settings.kt.';
+};
+
+// ---------- telemetry ----------
+// Trim long decimals for reading: 46.21926239 -> 46.219
+const tidy = v => v.replace(/-?\d+\.\d{4,}(?![\de])/gi, n => Math.abs(n) >= 1 ? Number(n).toFixed(3) : String(Number(Number(n).toPrecision(3))));
+function pick(d, ...names) { for (const n of names) if (n in d) { const v = parseFloat(d[n]); if (Number.isFinite(v)) return v; } return null; }
+
+function receiveTelemetry(packets) {
+  lastData = Date.now();
+  // Robot clock is only used for spacing between points
+  const end = packets[packets.length - 1].timestamp;
+  for (const p of packets) {
+    const now = pick(p.data, 'Shooter RPM', 'Current Velocity (RPM)'), target = pick(p.data, 'Shooter Target RPM', 'Target Velocity (RPM)');
+    const on = p.data['Active'] !== 'false';
+    if (now !== null) samples.push({ t: lastData - (end - p.timestamp), now, target: on ? target : 0 });
+    const x = pick(p.data, 'x'), y = pick(p.data, 'y'), h = pick(p.data, 'heading');
+    if (x !== null && y !== null && h !== null) pose = { x, y, h };
+  }
+  const latest = packets[packets.length - 1], body = $('data');
+  const names = Object.keys(latest.data);
+  if (body.dataset.names !== names.join('\n')) {
+    body.dataset.names = names.join('\n');
+    body.replaceChildren(...names.map(n => { const tr = document.createElement('tr'); tr.insertCell().textContent = n; tr.insertCell(); return tr; }));
+  }
+  names.forEach((n, i) => { const c = body.rows[i].cells[1], v = tidy(latest.data[n]); if (c.textContent !== v) c.textContent = v; });
+  $('lines').textContent = (latest.log || []).join('\n');
+  showAge();
+}
+function clearData() {
+  samples = []; pose = null; lastData = 0;
+  $('data').replaceChildren(); delete $('data').dataset.names; $('lines').textContent = '';
+  showAge();
+}
+function showAge() {
+  const s = lastData ? Math.floor((Date.now() - lastData) / 1000) : 0, stale = !online || s >= 2;
+  document.body.classList.toggle('stale', stale);
+  $('age').textContent = !lastData ? '' : stale ? 'Old data, from ' + (s < 60 ? s + ' s' : Math.floor(s / 60) + ' min') + ' ago' : 'Live';
+}
+setInterval(showAge, 500);
+
+// ---------- drawing ----------
+function canvas(id) {
+  const c = $(id), r = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
+  const g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h);
+  return [g, w, h];
+}
+const color = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+function drawGraph() {
+  const [g, w, h] = canvas('graph'), now = Date.now(), left = 44, bottom = h - 20;
+  samples = samples.filter(s => now - s.t < GRAPH_MS);
+  const top = Math.max(1000, Math.ceil(Math.max(0, ...samples.map(s => Math.max(s.now, s.target || 0))) * 1.1 / 1000) * 1000);
+  const X = t => left + (w - left) * (1 - (now - t) / GRAPH_MS), Y = v => bottom - (bottom - 8) * Math.max(0, v) / top;
+  g.font = '12px system-ui, sans-serif'; g.lineWidth = 1; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let i = 0; i <= 4; i++) {
+    const v = top * i / 4;
+    g.strokeStyle = color('--line'); g.beginPath(); g.moveTo(left, Y(v)); g.lineTo(w, Y(v)); g.stroke();
+    g.fillStyle = color('--dim'); g.fillText(Math.round(v), left - 7, Y(v));
+  }
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillText('20 s ago', left, h - 3); g.textAlign = 'right'; g.fillText('now', w, h - 3);
+  const line = (key, style, dash, width) => {
+    g.strokeStyle = style; g.setLineDash(dash); g.lineWidth = width; g.beginPath();
+    let prev = null;
+    for (const s of samples) {
+      if (s[key] === null) { prev = null; continue; }
+      prev && s.t - prev.t < 1500 ? g.lineTo(X(s.t), Y(s[key])) : g.moveTo(X(s.t), Y(s[key]));
+      prev = s;
+    }
+    g.stroke(); g.setLineDash([]);
+  };
+  g.save(); g.beginPath(); g.rect(left, 0, w - left, h); g.clip();
+  line('target', color('--dim'), [6, 5], 2); line('now', color('--honey'), [], 3);
+  g.restore();
+  const last = samples[samples.length - 1];
+  $('now').textContent = last ? Math.round(last.now) : '--';
+  $('target').textContent = last && last.target !== null ? Math.round(last.target) : '--';
+}
+
+function drawField() {
+  const [g, w] = canvas('field'), k = w / FIELD, X = x => x * k, Y = y => w - y * k;
+  g.fillStyle = color('--field'); g.fillRect(0, 0, w, w);
+  g.strokeStyle = color('--line'); g.lineWidth = 1;
+  for (let i = 0; i <= 6; i++) { const p = Math.min(w - .5, Math.max(.5, w * i / 6)); g.beginPath(); g.moveTo(p, 0); g.lineTo(p, w); g.moveTo(0, p); g.lineTo(w, p); g.stroke(); }
+  // Approximate shapes: hives in the middle, parking boxes at the sides
+  const box = (x1, y1, x2, y2, c) => { g.strokeStyle = c; g.lineWidth = 2; g.strokeRect(X(x1), Y(y2), X(x2 - x1), X(y2 - y1)); };
+  const red = color('--red'), blue = color('--blue');
+  box(47, 51, 68, 69, red); box(47, 78, 68, 96, red); box(73, 46, 94, 64, blue); box(73, 72, 94, 90, blue);
+  box(.5, 95, 11, 117, red); box(130.5, 24.5, 141, 47, blue);
+  g.fillStyle = color('--dim'); g.font = '12px system-ui, sans-serif'; g.textAlign = 'center';
+  g.fillText('Audience', w / 2, w - 6); g.fillText('Scoring table', w / 2, 15);
+  $('pose').textContent = pose ? 'x ' + pose.x.toFixed(1) + '   y ' + pose.y.toFixed(1) + '   ' + (pose.h * 180 / Math.PI).toFixed(0) + '°' : 'No position yet';
+  if (!pose) return;
+  g.save(); g.translate(X(pose.x), Y(pose.y)); g.rotate(-pose.h);
+  const L = X(15), W = X(13.3);
+  g.fillStyle = color('--honey'); g.strokeStyle = '#1d1c19'; g.lineWidth = 2;
+  g.fillRect(-L / 2, -W / 2, L, W); g.strokeRect(-L / 2, -W / 2, L, W);
+  g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(L / 2, 0); g.stroke();
+  g.restore();
+}
+setInterval(() => { if (!document.hidden) { drawGraph(); drawField(); } }, 100);
+
+showButtons(); connect();
+</script>
+</body>
+</html>

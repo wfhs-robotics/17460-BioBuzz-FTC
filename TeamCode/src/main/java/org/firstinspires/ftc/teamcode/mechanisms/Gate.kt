@@ -4,11 +4,12 @@ import com.pedropathing.ivy.Command
 import dev.nextftc.hardware.actuators.NextServo
 import dev.nextftc.robot.Mechanism
 import org.firstinspires.ftc.teamcode.core.Config
+import org.firstinspires.ftc.teamcode.core.GateSettings
 
 class Gate : Mechanism {
     val gateServo = NextServo(Config.gateServo.deviceName)
-    val openPos = 0.7
-    val closePos = 0.4
+    val openPos get() = GateSettings.openPos.coerceIn(0.0, 1.0)
+    val closePos get() = GateSettings.closePos.coerceIn(0.0, 1.0)
 
 
     init {
