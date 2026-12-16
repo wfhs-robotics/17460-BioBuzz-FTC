@@ -12,12 +12,13 @@ import dev.nextftc.robot.triggers.CommandGamepad
 import dev.nextftc.units.RotationsPerMinute
 import org.firstinspires.ftc.teamcode.MyRobot
 import org.firstinspires.ftc.teamcode.core.PoseManager
+import org.firstinspires.ftc.teamcode.mechanisms.HiveSide
 import org.firstinspires.ftc.teamcode.opmodes.OpModeStorage
-import org.firstinspires.ftc.teamcode.utils.BiLinearShooter
 import org.firstinspires.ftc.teamcode.utils.RobotLogger
 import org.firstinspires.ftc.teamcode.utils.ZoneDetection
 
 private const val TELEMETRY_INTERVAL: Int = 250
+private const val CAMERA_READS_TO_CONFIRM = 10
 private var firstOnUpdate = true
 private var lastLoopTime = 0.0
 private var maxLoopTime = 0.0
@@ -31,7 +32,7 @@ private var heldPose: Pose? = null
 class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
 
     private enum class StartPoseChoice(val label: String) {
-        DEFAULT("Auto End / Default"),
+        DEFAULT("Automatic"),
         FAR_BLUE("FarBlueAuto Start"),
         FAR_RED("FarRedAuto Start")
     }
@@ -46,13 +47,62 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
     private var prevY = false
     private var prevA = false
 
+    // Camera start detection, only used when no auto ran before this TeleOp
+    private var cameraStart: StartPoseChoice? = null
+    private var lastSeenSide: HiveSide? = null
+    private var sameSideReads = 0
+    private var cameraError = false
+
     private var logger: RobotLogger? = null
+
+    init {
+        robot.resetFollower()
+    }
 
     private fun getSelectedStartPose(): Pose {
         return when (startPoseChoice) {
-            StartPoseChoice.DEFAULT -> OpModeStorage.autonomousEndPose ?: PoseManager.masterResetPose
+            StartPoseChoice.DEFAULT -> OpModeStorage.autonomousEndPose ?: when (cameraStart) {
+                StartPoseChoice.FAR_BLUE -> farBlueStartPose
+                StartPoseChoice.FAR_RED -> farRedStartPose
+                else -> PoseManager.masterResetPose
+            }
             StartPoseChoice.FAR_BLUE -> farBlueStartPose
             StartPoseChoice.FAR_RED -> farRedStartPose
+        }
+    }
+
+    /** Where the selected start pose came from, for the Driver Station. */
+    private fun startPoseSource(): String = when {
+        startPoseChoice != StartPoseChoice.DEFAULT -> "${startPoseChoice.label} (button)"
+        OpModeStorage.autonomousEndPose != null -> "Auto End"
+        cameraStart != null -> "${cameraStart?.label} (camera)"
+        cameraError -> "NOT FOUND, camera error - press X or B"
+        else -> "NOT FOUND, no tags yet - press X or B"
+    }
+
+    /**
+     * Far Red faces the audience side of the hives and Far Blue faces the scoring side, so the side
+     * the camera sees says which start we are on. Needs several matching reads in a row.
+     */
+    private fun detectStartFromCamera() {
+        if (cameraError) return
+        try {
+            robot.hiveManager.updateVision()
+        } catch (e: Exception) {
+            cameraError = true // not plugged in or not configured: use the buttons instead
+            return
+        }
+
+        val side = robot.hiveManager.visibleSide
+        sameSideReads = if (side != null && side == lastSeenSide) sameSideReads + 1 else 1
+        lastSeenSide = side
+        if (side == null || sameSideReads < CAMERA_READS_TO_CONFIRM) return
+
+        val detected = if (side == HiveSide.AUDIENCE) StartPoseChoice.FAR_RED else StartPoseChoice.FAR_BLUE
+        if (detected != cameraStart) {
+            cameraStart = detected
+            // Only set on a new detection, so the A button can still override the alliance
+            PoseManager.redAlliance = detected == StartPoseChoice.FAR_RED
         }
     }
 
@@ -72,6 +122,8 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         }
         if (yPressed && !prevY) {
             startPoseChoice = StartPoseChoice.DEFAULT
+            cameraStart = null // look again
+            cameraError = false
         }
         if (aPressed && !prevA) {
             PoseManager.redAlliance = !PoseManager.redAlliance
@@ -82,14 +134,18 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         prevY = yPressed
         prevA = aPressed
 
+        if (startPoseChoice == StartPoseChoice.DEFAULT && OpModeStorage.autonomousEndPose == null) {
+            detectStartFromCamera()
+        }
+
         val selectedPose = getSelectedStartPose()
         robot.follower.setPose(selectedPose)
         robot.updateFollower()
 
-        telemetry.addData("Alliance (BACK to toggle)", if (PoseManager.redAlliance) "RED" else "BLUE")
-        telemetry.addData("Start Pose Choice", startPoseChoice.label)
+        telemetry.addData("Alliance (A to toggle)", if (PoseManager.redAlliance) "RED" else "BLUE")
+        telemetry.addData("Start Pose", startPoseSource())
         telemetry.addData("Selected Pose", selectedPose)
-        telemetry.addLine("X: FarBlue Start | B: FarRed Start | Y: Auto End/Default")
+        telemetry.addLine("X: FarBlue Start | B: FarRed Start | Y: Automatic")
         telemetry.update()
     }
 
@@ -102,14 +158,16 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         lastTelemetryTime = 0.0
 
         robot.follower.setPose(getSelectedStartPose())
+        OpModeStorage.autonomousEndPose = null // used up, so a later TeleOp-only run doesn't reuse it
         buildDriverControls()
         logger = RobotLogger()
         startSystemTime = System.currentTimeMillis()
-        robot.drivetrain.startDrive(gamepad1)
-        robot.turretHood.setTargetPosition(35.0)
+        scalar = 1.0
+        robot.drivetrain.startDrive(gamepad1) { gamepad1.right_bumper }
+        robot.gate.close().schedule()
+        robot.flowerUnloader.lift().schedule()
+        robot.turretHood.setTargetAngle(35.0)
     }
-
-    private var wasInShootingZone = false
 
     override fun periodic() {
         val now = System.nanoTime() / 1_000_000.0
@@ -133,20 +191,6 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         val pose = robot.follower.pose()
         val inShootingZone = zoneDetection.isPoseInShootingZone(pose, PoseManager.redAlliance)
 
-        if (inShootingZone) {
-            val shot = BiLinearShooter.getShot(
-                pose.x(),
-                pose.y(),
-                robot.follower.velocity().toVector(),
-                PoseManager.redAlliance
-            )
-            BiLinearShooter.applyShot(shot, robot)
-            wasInShootingZone = true
-        } else if (wasInShootingZone) {
-            robot.shooter.stop().schedule()
-            wasInShootingZone = false
-        }
-
         if (now - lastTelemetryTime > TELEMETRY_INTERVAL) {
             lastTelemetryTime = now
             val rpm = robot.shooter.shooterMotor.encoderVelocity.into(RotationsPerMinute)
@@ -154,6 +198,7 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
             telemetry.addData("Alliance", if (PoseManager.redAlliance) "RED" else "BLUE")
             telemetry.addData("In Shooting Zone", inShootingZone)
             telemetry.addData("Robot Pos", robot.follower.pose())
+            telemetry.addData("Shooter Target RPM", robot.shooter.targetRpm)
             telemetry.addData("Shooter RPM", rpm)
             telemetry.addData("Loop Time", "%.2f ms".format(loopTime))
             //telemetry.addData("Target Pos", robot.hiveManager.getTargetPose())
@@ -168,10 +213,8 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
                 robot.follower.pose().x(),
                 robot.follower.pose().y(),
                 robot.follower.pose().heading(),
-                BiLinearShooter.projectedX,
-                BiLinearShooter.projectedY,
-                robot.shooter.shooterMotor.encoderVelocity.magnitude,
-                robot.shooter.shooterMotor.encoderVelocity.magnitude,
+                robot.shooter.targetRpm,
+                rpm,
                 robot.shooter.shooterMotor.throttle
             )
         }
@@ -202,6 +245,7 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
                 heldPose?.let { robot.follower.hold(it) }
             }.setEnd {
                 robot.follower.stop()
+                robot.updateFollower() // zero Pedro's motor powers now, before the sticks take over
                 heldPose = null
             }
         )

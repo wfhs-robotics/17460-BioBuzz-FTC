@@ -9,7 +9,6 @@ import com.pedropathing.ivy.Scheduler
 import com.pedropathing.ivy.Scheduler.schedule
 import com.pedropathing.ivy.commands.Commands.waitMs
 import com.pedropathing.ivy.groups.Groups.parallel
-import com.pedropathing.ivy.groups.Groups.race
 import com.pedropathing.ivy.groups.Groups.sequential
 import com.pedropathing.ivy.pedro.PedroCommands.follow
 import dev.nextftc.hardware.RobotController
@@ -89,10 +88,8 @@ class FarBlueAuto(val robot: MyRobot) : NextOpMode(robot) {
         // 3. Move to intake start pose
         follow(follower, startIntakePath()),
         // 4. Drive intake path while running intake
-        race(
-            follow(follower, endIntakePath()),
-            robot.intake.intake()
-        ),
+        robot.intake.intake(),
+        follow(follower, endIntakePath()),
         robot.intake.stop(),
         // 5. Navigate cross paths
         follow(follower, startCrossPath()),
@@ -105,7 +102,9 @@ class FarBlueAuto(val robot: MyRobot) : NextOpMode(robot) {
             robot.turretHood.toPos(0.0)
         ),
         shootRoutine,
-        // 7. Park
+        // 7. Drive back out the way we came, then park
+        follow(follower, oppositePath2()),
+        follow(follower, endCrossPath2()),
         follow(follower, parkPath())
     )
 
@@ -117,12 +116,16 @@ class FarBlueAuto(val robot: MyRobot) : NextOpMode(robot) {
 
     override fun start() {
         Scheduler.reset()
+        // The drivetrain motors get one 0-power write on the first poll. Do it now, before Pedro
+        // starts driving, or it would cancel Pedro's first motor powers.
+        RobotController.hardwareEventLoop.poll()
+        robot.gate.close().schedule()
+        robot.flowerUnloader.lift().schedule()
         schedule(autoRoutine())
     }
 
     override fun periodic() {
-        follower.update()
-        Scheduler.execute()
+        follower.update() // NextFTC runs the command scheduler after each periodic()
 
         telemetry.addData("x", follower.pose().x())
         telemetry.addData("y", follower.pose().y())

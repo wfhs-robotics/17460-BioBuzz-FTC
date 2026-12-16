@@ -6,7 +6,7 @@ import org.firstinspires.ftc.teamcode.MyRobot
 import org.firstinspires.ftc.teamcode.core.PoseManager
 
 @NextTeleop("VisionTest")
-class VisionTest(private val robot: MyRobot) : NextOpMode(robot) {
+class VisionTest(val robot: MyRobot) : NextOpMode(robot) {
     private val hiveManager get() = robot.hiveManager
 
     override fun start() {

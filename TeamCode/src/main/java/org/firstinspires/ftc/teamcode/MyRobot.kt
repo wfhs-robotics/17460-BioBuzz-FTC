@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.mechanisms.Gate
 
 class MyRobot : NextRobot {
     val hiveManager by lazy { HiveManager() }
-    val drivetrain by lazy { Drivetrain { follower } }
+    val drivetrain by lazy { Drivetrain() }
     val intake by lazy { Intake() }
     val indexer by lazy { Indexer() }
     val turretHood by lazy { TurretHood() }
@@ -36,6 +36,11 @@ class MyRobot : NextRobot {
             }
             return _follower!!
         }
+
+    /** Forces a fresh follower. This object outlives OpModes, but Pedro's motor setup and caches don't. */
+    fun resetFollower() {
+        _follower = null
+    }
 
     fun updateFollower() {
         follower.update()

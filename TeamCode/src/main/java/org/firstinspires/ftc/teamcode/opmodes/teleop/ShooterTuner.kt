@@ -6,11 +6,12 @@ import dev.nextftc.robot.opmode.NextTeleop
 import dev.nextftc.robot.triggers.CommandGamepad
 import dev.nextftc.units.RotationsPerMinute
 import org.firstinspires.ftc.teamcode.MyRobot
+import org.firstinspires.ftc.teamcode.mechanisms.Shooter
 
 @NextTeleop(name = "Shooter Test & Tune")
 class ShooterTuner(val myRobot: MyRobot) : NextOpMode(myRobot) {
 
-    private var targetVel = 1800.0
+    private var targetVel = Shooter.SHOOT_RPM
     private var active = false
 
     override fun start() {

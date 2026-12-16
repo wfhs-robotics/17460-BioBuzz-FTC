@@ -12,7 +12,7 @@ class RobotLogger {
         writer = BufferedWriter(FileWriter(file))
 
         // CSV header
-        writer.write("Time,X,Y,Heading,ProjectedX,ProjectedY,ShooterTarget,ShooterActual,ShooterPower")
+        writer.write("Time,X,Y,Heading,ShooterTarget,ShooterActual,ShooterPower")
         writer.newLine()
     }
 
@@ -21,13 +21,11 @@ class RobotLogger {
         x: Double,
         y: Double,
         heading: Double,
-        projectedX: Double,
-        projectedY: Double,
         shooterTarget: Double,
         shooterActual: Double,
         shooterPower: Double
     ) {
-        writer.write("$time,$x,$y,$heading,$projectedX,$projectedY,$shooterTarget,$shooterActual,$shooterPower")
+        writer.write("$time,$x,$y,$heading,$shooterTarget,$shooterActual,$shooterPower")
         writer.newLine()
     }
 

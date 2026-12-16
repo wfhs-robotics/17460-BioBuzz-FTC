@@ -11,8 +11,8 @@ object PoseManager {
     fun angleDifference(a: Double, b: Double): Double {
         return abs(atan2(sin(a - b), cos(a - b)))
     }
-    val center = Pose(0.0, 0.0, 0.0)
     val d = Dimensions
+    val center = Pose(d.fieldCenter, d.fieldCenter, 0.0)
     val masterResetPose = Pose(d.robotLengthCenterBack, d.robotWidthCenter, 0.0)
     var EndPose: Pose = masterResetPose
     var redAlliance = true

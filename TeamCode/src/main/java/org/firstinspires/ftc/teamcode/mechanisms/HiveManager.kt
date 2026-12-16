@@ -11,6 +11,9 @@ import org.firstinspires.ftc.teamcode.core.Dimensions
 import org.firstinspires.ftc.teamcode.core.PoseManager
 import kotlin.math.roundToInt
 
+/** Which side of the hives a tag faces: the audience (low Y) or the scoring table (high Y). */
+enum class HiveSide { AUDIENCE, SCORING }
+
 class HiveManager : Mechanism {
     val HIVE_PITCH_TOLERANCE = 5
     var hiveOnRight = true
@@ -44,16 +47,21 @@ class HiveManager : Mechanism {
     var rawHuskyIds: List<Int> = emptyList()
         private set
 
-    init {
-        huskyLens.selectAlgorithm(HuskyLens.Algorithm.TAG_RECOGNITION)
-    }
+    // Set on first use, so a missing camera can't crash OpModes that never use vision.
+    private var algorithmSelected = false
 
     /**
      * Reads HuskyLens detections and updates pixel offsets to the center of the target hive's tag row.
      * Works with any number of its four tags in view.
      */
     fun updateVision() {
-        val blocks = huskyLens.blocks()
+        if (!algorithmSelected) {
+            huskyLens.selectAlgorithm(HuskyLens.Algorithm.TAG_RECOGNITION)
+            algorithmSelected = true
+        }
+
+        // The SDK leaves empty slots in the array when a reading is garbled
+        val blocks = huskyLens.blocks().filterNotNull()
         val targetIds = targetTagIds
         val targetBlocks = blocks.filter { toTagId(it.id) in targetIds }
 
@@ -76,6 +84,16 @@ class HiveManager : Mechanism {
             targetVerticalPixelOffset = 0
         }
     }
+
+    /**
+     * The side of the hives the camera is looking at, going by every tag in view from either alliance.
+     * Null if it sees no tags, or tags from both sides. Call [updateVision] first.
+     */
+    val visibleSide: HiveSide?
+        get() = visibleTagIds
+            .map { if (it in RED_AUDIENCE_TAGS || it in BLUE_AUDIENCE_TAGS) HiveSide.AUDIENCE else HiveSide.SCORING }
+            .distinct()
+            .singleOrNull()
 
     /**
      * Converts a HuskyLens ID to the real AprilTag ID, or null if it isn't a hive tag.
@@ -136,7 +154,6 @@ class HiveManager : Mechanism {
         private const val FIRST_HIVE_TAG = 30
         private const val HIVE_TAG_COUNT = 16
 
-        // From the FTC SDK's BioBuzz tag library: tag size and each tag's distance from the row's center
         private const val TAG_SIZE_INCHES = 3.25
         private val TAG_OFFSETS_INCHES = listOf(-6.5, -2.75, 2.75, 6.5)
 

@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.mechanisms
 
+import com.pedropathing.ivy.commands.Commands
 import com.qualcomm.robotcore.hardware.Gamepad
 import dev.nextftc.hardware.actuators.NextMotor
 import dev.nextftc.robot.Mechanism
@@ -20,7 +21,16 @@ class Drivetrain : Mechanism {
         backRight.direction = NextMotor.Direction.FORWARD
         backLeft.direction = NextMotor.Direction.REVERSE
     }
-    fun startDrive(gamepad: Gamepad) {
-        mecanumDrive(frontLeft, frontRight, backLeft, backRight, gamepad).schedule()
+
+    /** Drives from the sticks, except while [paused] is true (Pedro has the motors). */
+    fun startDrive(gamepad: Gamepad, paused: () -> Boolean = { false }) {
+        val drive = mecanumDrive(frontLeft, frontRight, backLeft, backRight, gamepad)
+        Commands.infinite {
+            if (paused()) {
+                listOf(frontLeft, frontRight, backLeft, backRight).forEach { it.throttle = 0.0 }
+            } else {
+                drive.execute()
+            }
+        }.schedule()
     }
 }
