@@ -18,7 +18,6 @@ import org.firstinspires.ftc.teamcode.core.PoseManager
 import org.firstinspires.ftc.teamcode.mechanisms.HiveSide
 import org.firstinspires.ftc.teamcode.opmodes.OpModeStorage
 import org.firstinspires.ftc.teamcode.utils.RobotLogger
-import org.firstinspires.ftc.teamcode.utils.ZoneDetection
 import org.firstinspires.ftc.teamcode.utils.hivePaths
 import org.firstinspires.ftc.teamcode.utils.hivePose
 import org.firstinspires.ftc.teamcode.utils.panelFor
@@ -34,7 +33,6 @@ private var maxLoopTime = 0.0
 private var minLoopTime = Double.MAX_VALUE
 private var lastTelemetryTime = 0.0
 private var startSystemTime = 0.toLong()
-private val zoneDetection = ZoneDetection()
 private var heldPose: Pose? = null
 
 @NextTeleop("MainTeleOp", "TeleOp")
@@ -58,6 +56,7 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
     private var sticksReleased = false
 
     private var startPoseChoice = StartPoseChoice.DEFAULT
+    private var startPoseKnown = false
     private var prevX = false
     private var prevB = false
     private var prevY = false
@@ -176,6 +175,8 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         lastTelemetryTime = 0.0
 
         robot.follower.setPose(getSelectedStartPose())
+        startPoseKnown = startPoseChoice != StartPoseChoice.DEFAULT ||
+            OpModeStorage.autonomousEndPose != null || cameraStart != null
         OpModeStorage.autonomousEndPose = null // used up, so a later TeleOp-only run doesn't reuse it
         buildDriverControls()
         logger = RobotLogger()
@@ -211,7 +212,6 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         //robot.hiveManager.hiveOnRight = robot.follower.pose().y() <= 70.75
 
         val pose = robot.follower.pose()
-        val inShootingZone = zoneDetection.isPoseInShootingZone(pose, PoseManager.redAlliance)
 
         if (now - lastTelemetryTime > TELEMETRY_INTERVAL) {
             lastTelemetryTime = now
@@ -219,7 +219,6 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
 
             panel.addData("Alliance", if (PoseManager.redAlliance) "RED" else "BLUE")
             sendPoseToPanel(pose)
-            panel.addData("In Shooting Zone", inShootingZone)
             panel.addData("Robot Pos", poseText(pose))
             panel.addData("Shooter Target RPM", robot.shooter.targetRpm)
             panel.addData("Shooter RPM", rpm)
@@ -308,7 +307,8 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         )
 
         driver.y.onTrue(instant { awayFromDriver = robot.follower.pose().heading() })
-        driver.a.onTrue(driveToHive())
+        
+        if (startPoseKnown) driver.a.onTrue(driveToHive())
 
         // Operator Controls
         operator.rightBumper.onTrue(parallel(robot.intake.intake(), robot.indexer.feed()))
