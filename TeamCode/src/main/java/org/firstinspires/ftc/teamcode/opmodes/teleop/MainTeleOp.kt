@@ -61,8 +61,6 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
     private var prevB = false
     private var prevY = false
     private var prevA = false
-
-    // Camera start detection, only used when no auto ran before this TeleOp
     private var cameraStart: StartPoseChoice? = null
     private var lastSeenSide: HiveSide? = null
     private var sameSideReads = 0
@@ -117,7 +115,6 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         val detected = if (side == HiveSide.AUDIENCE) StartPoseChoice.FAR_RED else StartPoseChoice.FAR_BLUE
         if (detected != cameraStart) {
             cameraStart = detected
-            // Only set on a new detection, so the A button can still override the alliance
             PoseManager.redAlliance = detected == StartPoseChoice.FAR_RED
         }
     }
@@ -138,7 +135,7 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         }
         if (yPressed && !prevY) {
             startPoseChoice = StartPoseChoice.DEFAULT
-            cameraStart = null // look again
+            cameraStart = null
             cameraError = false
         }
         if (aPressed && !prevA) {
@@ -177,7 +174,7 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         robot.follower.setPose(getSelectedStartPose())
         startPoseKnown = startPoseChoice != StartPoseChoice.DEFAULT ||
             OpModeStorage.autonomousEndPose != null || cameraStart != null
-        OpModeStorage.autonomousEndPose = null // used up, so a later TeleOp-only run doesn't reuse it
+        OpModeStorage.autonomousEndPose = null
         buildDriverControls()
         logger = RobotLogger()
         startSystemTime = System.currentTimeMillis()
@@ -208,8 +205,6 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         if (loopTime < minLoopTime) minLoopTime = loopTime
 
         robot.updateFollower()
-
-        //robot.hiveManager.hiveOnRight = robot.follower.pose().y() <= 70.75
 
         val pose = robot.follower.pose()
 
@@ -266,7 +261,6 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         .setExecute {
             hiveLoops++
             if (!sticksMoved()) sticksReleased = true
-            // The first loops let the stick drive write its zeros before Pedro takes the motors
             if (hiveLoops >= 3 && robot.follower.atParametricEnd()) {
                 if (hiveSteps.isNotEmpty()) {
                     robot.follower.follow(hiveSteps.first())
@@ -280,7 +274,7 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         .setEnd {
             drivingToHive = false
             robot.follower.stop()
-            robot.updateFollower() // zero Pedro's motor powers before the sticks take over
+            robot.updateFollower()
         }
 
     fun buildDriverControls() {
@@ -301,7 +295,7 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
                 heldPose?.let { robot.follower.hold(it) }
             }.setEnd {
                 robot.follower.stop()
-                robot.updateFollower() // zero Pedro's motor powers now, before the sticks take over
+                robot.updateFollower()
                 heldPose = null
             }
         )

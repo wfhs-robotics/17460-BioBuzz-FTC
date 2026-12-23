@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.mechanisms
 
 import com.pedropathing.ivy.Command
-import com.pedropathing.ivy.commands.Commands.instant
 import com.pedropathing.math.Pose
 import com.qualcomm.hardware.dfrobot.HuskyLens
 import dev.nextftc.hardware.webcams.NextHuskyLens
@@ -11,11 +10,9 @@ import org.firstinspires.ftc.teamcode.core.Dimensions
 import org.firstinspires.ftc.teamcode.core.PoseManager
 import kotlin.math.roundToInt
 
-/** Which side of the hives a tag faces: the audience (low Y) or the scoring table (high Y). */
 enum class HiveSide { AUDIENCE, SCORING }
 
 class HiveManager : Mechanism {
-    val HIVE_PITCH_TOLERANCE = 5
     var hiveOnRight = true
 
 
@@ -36,21 +33,14 @@ class HiveManager : Mechanism {
     var targetVisible = false
         private set
 
-    /** Every hive tag in view (either alliance, either side), for telemetry. */
     var visibleTagIds: List<Int> = emptyList()
         private set
 
-    /** IDs exactly as the HuskyLens reports them, for checking how it was trained. */
     var rawHuskyIds: List<Int> = emptyList()
         private set
 
-    // Set on first use, so a missing camera can't crash OpModes that never use vision.
     private var algorithmSelected = false
 
-    /**
-     * Reads HuskyLens detections and updates pixel offsets to the center of the target hive's tag row.
-     * Works with any number of its four tags in view.
-     */
     fun updateVision() {
         if (!algorithmSelected) {
             huskyLens.selectAlgorithm(HuskyLens.Algorithm.TAG_RECOGNITION)
@@ -67,14 +57,16 @@ class HiveManager : Mechanism {
         targetVisible = targetBlocks.isNotEmpty()
 
         if (targetVisible) {
-            // Each tag gives its own estimate of the row's center, so a partly visible row still aims true.
+
             val centerX = targetBlocks.map { block ->
                 val pixelsPerInch = block.width / TAG_SIZE_INCHES
                 block.x - TAG_OFFSETS_INCHES[targetIds.indexOf(toTagId(block.id))] * pixelsPerInch
             }.average()
             val centerY = targetBlocks.map { it.y }.average()
+            val pixelsPerInch = targetBlocks.map { it.width / TAG_SIZE_INCHES }.average()
+            val robotCenterX = IMAGE_CENTER_X + CAMERA_LEFT_OF_CENTER_INCHES * pixelsPerInch
 
-            targetHorizontalPixelOffset = (centerX - IMAGE_CENTER_X).roundToInt()
+            targetHorizontalPixelOffset = (centerX - robotCenterX).roundToInt()
             targetVerticalPixelOffset = (centerY - IMAGE_CENTER_Y).roundToInt()
         } else {
             targetHorizontalPixelOffset = 0
@@ -82,60 +74,34 @@ class HiveManager : Mechanism {
         }
     }
 
-    /**
-     * The side of the hives the camera is looking at, going by every tag in view from either alliance.
-     * Null if it sees no tags, or tags from both sides. Call [updateVision] first.
-     */
     val visibleSide: HiveSide?
         get() = visibleTagIds
             .map { if (it in RED_AUDIENCE_TAGS || it in BLUE_AUDIENCE_TAGS) HiveSide.AUDIENCE else HiveSide.SCORING }
             .distinct()
             .singleOrNull()
 
-    /**
-     * Converts a HuskyLens ID to the real AprilTag ID, or null if it isn't a hive tag.
-     *
-     * The HuskyLens numbers tags in the order they were learned, not by their printed ID.
-     * Teach it tags 30, 31, 32 ... 45 in that order so that learned ID 1 = tag 30 ... ID 16 = tag 45.
-     * Real tag IDs (30-45) are passed through unchanged.
-     */
     private fun toTagId(huskyId: Int): Int? = when (huskyId) {
         in 1..HIVE_TAG_COUNT -> FIRST_HIVE_TAG + huskyId - 1
         in FIRST_HIVE_TAG until FIRST_HIVE_TAG + HIVE_TAG_COUNT -> huskyId
         else -> null
     }
 
-    /**
-     * Automatically updates hive side based on the robot's Y position relative to field center (70.75").
-     */
     fun updateSideFromPose(robotY: Double) {
         hiveOnRight = robotY <= Dimensions.fieldCenter
     }
 
-    /**
-     * Command to force Hive target to right side.
-     */
     fun setHiveRight(): Command = instant {
         hiveOnRight = true
     }
 
-    /**
-     * Command to force Hive target to left side.
-     */
     fun setHiveLeft(): Command = instant {
         hiveOnRight = false
     }
 
-    /**
-     * Command to toggle Hive side.
-     */
     fun flipHive(): Command = instant {
         hiveOnRight = !hiveOnRight
     }
 
-    /**
-     * Returns the target Pose for shooting based on current hive side assignment.
-     */
     fun getTargetPose(): Pose {
         val targetX = 62.0
         val targetY = if (hiveOnRight) 56.0 else (Dimensions.fieldLength - 56.0)
@@ -156,5 +122,6 @@ class HiveManager : Mechanism {
 
         private const val IMAGE_CENTER_X = 160
         private const val IMAGE_CENTER_Y = 120
+        private const val CAMERA_LEFT_OF_CENTER_INCHES = 1.0
     }
 }
