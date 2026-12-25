@@ -221,7 +221,9 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
             //panel.addData("Target Pos", robot.hiveManager.getTargetPose())
             panel.addData("Hood Angle", "%.1f°".format(robot.turretHood.effectiveAngleDegrees))
             panel.addData("Hood Servo Pos", "%.3f".format(robot.turretHood.effectiveServoPosition))
-            panel.addData("Hood Trim", "%.3f".format(robot.turretHood.manualOffset))
+            panel.addData("Flower Unloader 1", "%.3f".format(robot.flowerUnloader.flowerUnloader1.position))
+            panel.addData("Flower Unloader 2", "%.3f".format(robot.flowerUnloader.flowerUnloader2.position))
+            panel.addData("Hood Trim","%.3f".format(robot.turretHood.manualOffset))
             panel.addData("Loop Hz", "%.2f".format(1000.0 / loopTime))
             panel.update()
 

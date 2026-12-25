@@ -33,7 +33,7 @@ class FarBlueAuto(val robot: MyRobot) : NextOpMode(robot) {
     private val start = poseFactory.of(84.0, 132.5, 270.0)
     private val startShootPose = poseFactory.of(84.0, 130.0, 270.0)
     private val startIntakePose = poseFactory.of(90.0, 133.0, 0.0)
-    private val endIntakePose = poseFactory.of(132.5, 133.0, 0.0)
+    private val endIntakePose = poseFactory.of(130.5, 133.0, 0.0)
     private val startCrossPose = poseFactory.of(117.0, 127.0, 0.0)
     private val endCrossPose = poseFactory.of(117.0, 32.0, 270.0)
     private val oppositePose = poseFactory.of(82.0, 32.0, 270.0)
@@ -121,8 +121,7 @@ class FarBlueAuto(val robot: MyRobot) : NextOpMode(robot) {
 
     override fun start() {
         Scheduler.reset()
-        // The drivetrain motors get one 0-power write on the first poll. Do it now, before Pedro
-        // starts driving, or it would cancel Pedro's first motor powers.
+        OpModeStorage.autonomousEndPose = start
         RobotController.hardwareEventLoop.poll()
         robot.gate.close().schedule()
         robot.flowerUnloader.lift().schedule()
@@ -131,6 +130,7 @@ class FarBlueAuto(val robot: MyRobot) : NextOpMode(robot) {
 
     override fun periodic() {
         follower.update() // NextFTC runs the command scheduler after each periodic()
+        OpModeStorage.saveAutoPose(follower.pose())
 
         panel.addData("x", follower.pose().x())
         panel.addData("y", follower.pose().y())
@@ -141,9 +141,5 @@ class FarBlueAuto(val robot: MyRobot) : NextOpMode(robot) {
             panel.addData("Path number", follower.pathIndex())
         }
         panel.update()
-    }
-
-    override fun end() {
-        OpModeStorage.autonomousEndPose = follower.pose()
     }
 }

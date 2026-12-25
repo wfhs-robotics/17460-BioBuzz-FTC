@@ -7,7 +7,7 @@ import com.acmerobotics.dashboard.config.Config
 
 @Config("Shooter")
 object ShooterSettings {
-    @Volatile @JvmField var shootRpm = 3200.0
+    @Volatile @JvmField var shootRpm = 3400.0
     @Volatile @JvmField var kS = 0.06
     @Volatile @JvmField var kV = 0.000167
     @Volatile @JvmField var kP = 0.0008
@@ -28,8 +28,9 @@ object GateSettings {
 
 @Config("Unloader")
 object UnloaderSettings {
-    @Volatile @JvmField var liftPos = 0.4
-    @Volatile @JvmField var lowerPos = 0.7
+    @Volatile @JvmField var liftPos = 0.5
+    @Volatile @JvmField var lowerPos = 0.0
+    @Volatile @JvmField var zeroPos = 0.0 // Flower Unloader Test only: where A holds the servos
 }
 
 @Config("Feeding")

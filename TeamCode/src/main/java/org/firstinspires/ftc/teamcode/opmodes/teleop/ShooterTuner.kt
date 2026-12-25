@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.MyRobot
 import org.firstinspires.ftc.teamcode.core.ShooterSettings
 import org.firstinspires.ftc.teamcode.utils.panelFor
 
-@NextTeleop(name = "Shooter Test & Tune")
+@NextTeleop("Shooter Test & Tune")
 class ShooterTuner(val myRobot: MyRobot) : NextOpMode(myRobot) {
 
     private var targetVel = ShooterSettings.shootRpm

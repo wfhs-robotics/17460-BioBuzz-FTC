@@ -67,6 +67,12 @@ td { padding: 5px 0; border-top: 1px solid var(--line); vertical-align: top; ove
 td:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; padding-left: 14px; }
 #lines { margin: 8px 0 0; color: var(--dim); font-size: 14px; white-space: pre-wrap; }
 
+.servos { display: grid; gap: 10px; }
+.servo { display: grid; grid-template-columns: 150px 1fr 60px; gap: 12px; align-items: center; }
+.servo b { text-align: right; font-size: 20px; font-variant-numeric: tabular-nums; }
+.meter { height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--honey); }
+
 @media (max-width: 900px) {
   main { grid-template-columns: minmax(0, 1fr); padding: 12px; }
   #run { margin-left: 0; width: 100%; }
@@ -118,6 +124,13 @@ td:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabul
       <div class="live"><canvas id="field" aria-label="Robot position on the field"></canvas></div>
     </section>
     <section>
+      <div class="head"><h2>Flower Unloader</h2><span class="note">Position last sent to each servo</span></div>
+      <div class="live servos">
+        <div class="servo"><span>Servo 1 (reversed)</span><div class="meter"><i id="fu1bar"></i></div><b id="fu1">--</b></div>
+        <div class="servo"><span>Servo 2</span><div class="meter"><i id="fu2bar"></i></div><b id="fu2">--</b></div>
+      </div>
+    </section>
+    <section>
       <div class="head"><h2>Telemetry</h2><span class="note" id="age"></span></div>
       <div class="live">
         <table><tbody id="data"><tr><td class="note">Init an OpMode to see its data.</td></tr></tbody></table>
@@ -140,7 +153,7 @@ const GROUPS = {
   Gate: { object: 'GateSettings', note: 'Next time it moves', items: {
     openPos: ['Open', '', 0, 1], closePos: ['Closed', '', 0, 1] } },
   Unloader: { object: 'UnloaderSettings', note: 'Next time it moves', items: {
-    liftPos: ['Lifted', '', 0, 1], lowerPos: ['Lowered', '', 0, 1] } },
+    liftPos: ['Lifted', '', 0, 1], lowerPos: ['Lowered', '', 0, 1], zeroPos: ['Zero (tester)', '', 0, 1] } },
   Feeding: { object: 'FeedingSettings', note: 'Next button press', items: {
     intakePower: ['Intake power', '', 0, 1], indexerPower: ['Indexer power', '', 0, 1] } },
   Auto: { object: 'AutoSettings', note: 'Next Init', items: {
@@ -378,6 +391,8 @@ function receiveTelemetry(packets) {
     const x = pick(p.data, 'x'), y = pick(p.data, 'y'), h = pick(p.data, 'heading');
     if (x !== null && y !== null && h !== null) pose = { x, y, h };
   }
+  showServo('fu1', pick(packets[packets.length - 1].data, 'Flower Unloader 1'));
+  showServo('fu2', pick(packets[packets.length - 1].data, 'Flower Unloader 2'));
   const latest = packets[packets.length - 1], body = $('data');
   const names = Object.keys(latest.data);
   if (body.dataset.names !== names.join('\n')) {
@@ -388,8 +403,13 @@ function receiveTelemetry(packets) {
   $('lines').textContent = (latest.log || []).join('\n');
   showAge();
 }
+function showServo(id, v) {
+  $(id).textContent = v === null ? '--' : v.toFixed(3);
+  $(id + 'bar').style.width = v === null ? '0' : Math.min(1, Math.max(0, v)) * 100 + '%';
+}
 function clearData() {
   samples = []; pose = null; lastData = 0;
+  showServo('fu1', null); showServo('fu2', null);
   $('data').replaceChildren(); delete $('data').dataset.names; $('lines').textContent = '';
   showAge();
 }

@@ -15,6 +15,8 @@ class FlowerUnloader : Mechanism {
     private val lowerPos get() = UnloaderSettings.lowerPos.coerceIn(0.0, 1.0)
 
     init {
+        // Servo 1 is mounted facing the other way, so the same position moves both the same way
+        flowerUnloader1.direction = NextMotor.Direction.REVERSE
         flowerUnloader1.setPwmRange(500.0, 2500.0)
         flowerUnloader2.setPwmRange(500.0, 2500.0)
         flowerUnloader1.position = liftPos
