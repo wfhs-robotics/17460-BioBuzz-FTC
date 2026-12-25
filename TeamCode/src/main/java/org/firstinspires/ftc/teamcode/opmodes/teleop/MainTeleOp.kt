@@ -11,8 +11,10 @@ import dev.nextftc.robot.drive.scalar
 import dev.nextftc.robot.opmode.NextOpMode
 import dev.nextftc.robot.opmode.NextTeleop
 import dev.nextftc.robot.triggers.CommandGamepad
+import dev.nextftc.robot.triggers.Trigger
 import dev.nextftc.units.RotationsPerMinute
 import org.firstinspires.ftc.teamcode.MyRobot
+import org.firstinspires.ftc.teamcode.core.AimSettings
 import org.firstinspires.ftc.teamcode.core.HoodSettings
 import org.firstinspires.ftc.teamcode.core.PoseManager
 import org.firstinspires.ftc.teamcode.mechanisms.HiveSide
@@ -24,6 +26,7 @@ import org.firstinspires.ftc.teamcode.utils.panelFor
 import org.firstinspires.ftc.teamcode.utils.poseText
 import org.firstinspires.ftc.teamcode.utils.sendPoseToPanel
 import kotlin.math.abs
+import kotlin.math.sign
 
 private const val TELEMETRY_INTERVAL: Int = 250
 private const val CAMERA_READS_TO_CONFIRM = 10
@@ -54,6 +57,7 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
     private var hiveSteps: List<Path> = emptyList()
     private var hiveLoops = 0
     private var sticksReleased = false
+    private var aimStatus = "Off"
 
     private var startPoseChoice = StartPoseChoice.DEFAULT
     private var startPoseKnown = false
@@ -85,7 +89,6 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         }
     }
 
-    /** Where the selected start pose came from, for the Driver Station. */
     private fun startPoseSource(): String = when {
         startPoseChoice != StartPoseChoice.DEFAULT -> "${startPoseChoice.label} (button)"
         OpModeStorage.autonomousEndPose != null -> "Auto End"
@@ -94,10 +97,6 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         else -> "NOT FOUND, no tags yet - press X or B"
     }
 
-    /**
-     * Far Red faces the audience side of the hives and Far Blue faces the scoring side, so the side
-     * the camera sees says which start we are on. Needs several matching reads in a row.
-     */
     private fun detectStartFromCamera() {
         if (cameraError) return
         try {
@@ -182,7 +181,8 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         awayFromDriver = if (PoseManager.redAlliance) 0.0 else Math.PI
         robot.drivetrain.startDrive(
             gamepad1,
-            { robot.follower.pose().heading() - awayFromDriver + Math.PI / 2 }
+            { robot.follower.pose().heading() - awayFromDriver + Math.PI / 2 },
+            ::aimTurn
         ) { gamepad1.right_bumper || drivingToHive }
         robot.gate.close().schedule()
         robot.flowerUnloader.lift().schedule()
@@ -217,6 +217,8 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
             panel.addData("Robot Pos", poseText(pose))
             panel.addData("Shooter Target RPM", robot.shooter.targetRpm)
             panel.addData("Shooter RPM", rpm)
+            panel.addData("Shooter Ready", robot.shooter.atSpeed)
+            panel.addData("Aim (hold B)", aimStatus)
             panel.addData("Loop Time", "%.2f ms".format(loopTime))
             //panel.addData("Target Pos", robot.hiveManager.getTargetPose())
             panel.addData("Hood Angle", "%.1f°".format(robot.turretHood.effectiveAngleDegrees))
@@ -250,7 +252,35 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
         abs(gamepad1.left_stick_x), abs(gamepad1.left_stick_y), abs(gamepad1.right_stick_x)
     ) > 0.1
 
-    /** Drives to our hive on this half of the field and holds there until the driver takes over. */
+    /** Turn power towards our hive's tags while B is held, or null to leave turning to the driver. */
+    private fun aimTurn(): Double? {
+        if (!gamepad1.b) {
+            aimStatus = "Off"
+            return null
+        }
+        val hive = robot.hiveManager
+        hive.updateSideFromPose(robot.follower.pose().y())
+        try {
+            hive.updateVision()
+        } catch (e: Exception) {
+            aimStatus = "Camera error"
+            return null
+        }
+        if (!hive.targetVisible) {
+            aimStatus = "No tags"
+            return null
+        }
+        val offset = hive.targetHorizontalPixelOffset.toDouble()
+        if (abs(offset) <= AimSettings.tolerancePx) {
+            aimStatus = "On target"
+            return 0.0
+        }
+        aimStatus = "Turning"
+        val power = (AimSettings.minPower + AimSettings.gain * abs(offset))
+            .coerceAtMost(AimSettings.maxPower.coerceIn(0.0, 1.0))
+        return sign(offset) * power / scalar // the drive multiplies by scalar, slow mode shouldn't weaken aiming
+    }
+
     private fun driveToHive(): Command = Command.build()
         .requiring("driveToHive") // pressing again restarts it
         .setStart {
@@ -324,5 +354,6 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
 
         operator.a.onTrue(robot.shooter.shoot())
         operator.b.onTrue(robot.shooter.stop())
+        Trigger { robot.shooter.atSpeed }.debounce(0.15).onTrue(instant { gamepad2.rumble(300) })
     }
 }

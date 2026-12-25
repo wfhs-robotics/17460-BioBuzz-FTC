@@ -147,7 +147,8 @@ const $ = id => document.getElementById(id);
 // Labels and safe ranges. A setting that isn't listed still shows up, just with no range.
 const GROUPS = {
   Shooter: { object: 'ShooterSettings', note: 'Works right away', items: {
-    shootRpm: ['Speed', 'RPM', 0, 6000], kS: ['kS', '', 0, 0.5], kV: ['kV', '', 0, 0.001], kP: ['kP', '', 0, 0.01] } },
+    shootRpm: ['Speed', 'RPM', 0, 6000], kS: ['kS', '', 0, 0.5], kV: ['kV', '', 0, 0.001], kP: ['kP', '', 0, 0.01],
+    readyRpm: ['Ready within', 'RPM', 0, 1000] } },
   Hood: { object: 'HoodSettings', note: 'TeleOp angle: next Start. Auto angle: next Init.', items: {
     teleopAngle: ['TeleOp angle', 'deg', 0, 35], autoAngle: ['Auto angle', 'deg', 0, 35], stepDegrees: ['D-pad step', 'deg', 0, 15] } },
   Gate: { object: 'GateSettings', note: 'Next time it moves', items: {
@@ -157,7 +158,10 @@ const GROUPS = {
   Feeding: { object: 'FeedingSettings', note: 'Next button press', items: {
     intakePower: ['Intake power', '', 0, 1], indexerPower: ['Indexer power', '', 0, 1] } },
   Auto: { object: 'AutoSettings', note: 'Next Init', items: {
-    spinUpMs: ['Spin-up wait', 'ms', 0, 10000], feedMs: ['Feeding time', 'ms', 0, 10000] } }
+    spinUpTimeoutMs: ['Max spin-up wait', 'ms', 0, 10000], feedMs: ['Feeding time', 'ms', 0, 10000] } },
+  Aim: { object: 'AimSettings', note: 'Works right away while B is held', items: {
+    gain: ['Gain', '', 0, 0.05], minPower: ['Min turn power', '', 0, 0.5], maxPower: ['Max turn power', '', 0, 1],
+    tolerancePx: ['On target within', 'px', 0, 50] } }
 };
 const FIELD = 141.5, GRAPH_MS = 20000;
 const host = new URLSearchParams(location.search).get('host') || location.hostname || '192.168.43.1';

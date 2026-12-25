@@ -8,7 +8,9 @@ import com.pedropathing.ivy.Command
 import com.pedropathing.ivy.Scheduler
 import com.pedropathing.ivy.Scheduler.schedule
 import com.pedropathing.ivy.commands.Commands.waitMs
+import com.pedropathing.ivy.commands.Commands.waitUntil
 import com.pedropathing.ivy.groups.Groups.parallel
+import com.pedropathing.ivy.groups.Groups.race
 import com.pedropathing.ivy.groups.Groups.sequential
 import com.pedropathing.ivy.pedro.PedroCommands.follow
 import dev.nextftc.hardware.RobotController
@@ -34,9 +36,9 @@ class FarRedAuto(val robot: MyRobot) : NextOpMode(robot) {
     private val startIntakePose = poseFactory.of(51.5, 8.5, 180.0)
     private val endIntakePose = poseFactory.of(11.0, 8.5, 180.0)
     private val startCrossPose = poseFactory.of(24.5, 14.5, 180.0)
-    private val endCrossPose = poseFactory.of(24.5, 109.5, 90.0)
-    private val oppositePose = poseFactory.of(59.5, 109.5, 90.0)
-    private val endShootPoseStart = poseFactory.of(59.5, 109.5, 270.0)
+    // Already facing the final shot, so the robot doesn't have to spin around on the way to it
+    private val endCrossPose = poseFactory.of(24.5, 109.5, 270.0)
+    private val oppositePose = poseFactory.of(59.5, 109.5, 270.0)
     private val endShootPose = poseFactory.of(59.5, 132.5, 270.0)
     private val parkPose = poseFactory.of(14.5, 93.5, 270.0)
     val follower: Follower
@@ -54,7 +56,7 @@ class FarRedAuto(val robot: MyRobot) : NextOpMode(robot) {
     fun startCrossPath(): Path = line(endIntakePose, startCrossPose).constant(startCrossPose)
     fun endCrossPath(): Path = line(startCrossPose, endCrossPose).constant(endCrossPose)
     fun oppositePath(): Path = line(endCrossPose, oppositePose).constant(oppositePose)
-    fun endShootPath(): Path = line(endShootPoseStart, endShootPose).linear(endShootPoseStart, endShootPose)
+    fun endShootPath(): Path = line(oppositePose, endShootPose).constant(endShootPose)
     fun oppositePath2(): Path = line(endShootPose, oppositePose).tangent()
     fun endCrossPath2(): Path = line(oppositePose, endCrossPose).tangent()
     fun parkPath(): Path = line(endCrossPose, parkPose).constant(parkPose)
@@ -63,7 +65,7 @@ class FarRedAuto(val robot: MyRobot) : NextOpMode(robot) {
     val shootRoutine: Command = sequential(
         robot.turretHood.toAngle(HoodSettings.autoAngle),
         robot.shooter.shoot(),
-        waitMs(AutoSettings.spinUpMs),          // Spin-up wait
+        race(waitUntil { robot.shooter.atSpeed }, waitMs(AutoSettings.spinUpTimeoutMs)),
 
         // Open gate AND run indexer AND run intake together to feed balls
         parallel(
@@ -145,5 +147,10 @@ class FarRedAuto(val robot: MyRobot) : NextOpMode(robot) {
             panel.addData("Path number", follower.pathIndex())
         }
         panel.update()
+    }
+
+    override fun end() {
+        // The robot object outlives this OpMode, so without this the shooter still counts as running
+        robot.shooter.stop().schedule()
     }
 }

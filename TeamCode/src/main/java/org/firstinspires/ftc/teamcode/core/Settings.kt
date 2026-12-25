@@ -11,6 +11,7 @@ object ShooterSettings {
     @Volatile @JvmField var kS = 0.06
     @Volatile @JvmField var kV = 0.000167
     @Volatile @JvmField var kP = 0.0008
+    @Volatile @JvmField var readyRpm = 100.0 // counts as up to speed when within this many RPM
 }
 
 @Config("Hood")
@@ -39,8 +40,16 @@ object FeedingSettings {
     @Volatile @JvmField var indexerPower = 0.5
 }
 
+@Config("Aim")
+object AimSettings {
+    @Volatile @JvmField var gain = 0.003 // turn power per pixel off target
+    @Volatile @JvmField var minPower = 0.06 // just enough to start the robot turning
+    @Volatile @JvmField var maxPower = 0.4
+    @Volatile @JvmField var tolerancePx = 6.0
+}
+
 @Config("Auto")
 object AutoSettings {
-    @Volatile @JvmField var spinUpMs = 400.0
+    @Volatile @JvmField var spinUpTimeoutMs = 2000.0 // shoots anyway after this long
     @Volatile @JvmField var feedMs = 3200.0
 }

@@ -23,12 +23,22 @@ class Drivetrain : Mechanism {
         backLeft.direction = NextMotor.Direction.REVERSE
     }
 
-    fun startDrive(gamepad: Gamepad, heading: () -> Double, paused: () -> Boolean = { false }) {
-        val drive = mecanumDriveFieldCentric(frontLeft, frontRight, backLeft, backRight, gamepad, { heading() })
+    /** [aimTurn] replaces the right stick while it returns a value (positive turns right). */
+    fun startDrive(
+        gamepad: Gamepad,
+        heading: () -> Double,
+        aimTurn: () -> Double? = { null },
+        paused: () -> Boolean = { false }
+    ) {
+        val sticks = Gamepad()
+        val drive = mecanumDriveFieldCentric(frontLeft, frontRight, backLeft, backRight, sticks, { heading() })
         Commands.infinite {
             if (paused()) {
                 listOf(frontLeft, frontRight, backLeft, backRight).forEach { it.throttle = 0.0 }
             } else {
+                sticks.left_stick_x = gamepad.left_stick_x
+                sticks.left_stick_y = gamepad.left_stick_y
+                sticks.right_stick_x = aimTurn()?.toFloat() ?: gamepad.right_stick_x
                 drive.execute()
             }
         }.schedule()

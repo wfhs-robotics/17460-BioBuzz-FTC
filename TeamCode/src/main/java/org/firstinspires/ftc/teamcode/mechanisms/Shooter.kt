@@ -4,10 +4,12 @@ import com.pedropathing.ivy.Command
 import com.pedropathing.ivy.commands.Commands.instant
 import dev.nextftc.hardware.actuators.NextMotor
 import dev.nextftc.robot.Mechanism
+import dev.nextftc.units.RotationsPerMinute
 import dev.nextftc.units.rotations
 import dev.nextftc.units.rotationsPerMinute
 import org.firstinspires.ftc.teamcode.core.Config
 import org.firstinspires.ftc.teamcode.core.ShooterSettings
+import kotlin.math.abs
 
 class Shooter : Mechanism {
     val shooterMotor = NextMotor(
@@ -18,6 +20,10 @@ class Shooter : Mechanism {
     // Speed the shooter is being asked to hold, 0 when off.
     var targetRpm = 0.0
         private set
+
+    val atSpeed: Boolean
+        get() = targetRpm > 0.0 &&
+            abs(shooterMotor.encoderVelocity.into(RotationsPerMinute) - targetRpm) <= ShooterSettings.readyRpm
 
     init {
         shooterMotor.zeroPowerBehavior = NextMotor.ZeroPowerBehavior.FLOAT
