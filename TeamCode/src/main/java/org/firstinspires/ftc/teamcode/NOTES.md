@@ -9,6 +9,15 @@
 - [ ] Position reset button
 - [ ] Stop after 4 balls (needs a sensor)
 
+## Set up fast upload (once on each computer)
+- [ ] Pull (Ctrl+T), then File > Sync Project with Gradle Files
+- [ ] Run > Edit Configurations > + > Gradle: Run box `deploySloth`, Gradle project `:TeamCode`
+- [ ] Edit the normal TeamCode configuration: Before launch > + > Run Gradle task, project `:TeamCode`, task `removeSlothRemote`, move it to the top
+
+Before the first `deploySloth` on a robot: remove any OnBotJava files and External Libraries from the Control Hub, then do one normal Run.
+
+Use `deploySloth` for Kotlin/Java changes in `teamcode`. Use normal Run for Gradle, library or `robot.html` changes, and before competitions.
+
 ## Shot settings
 | Date     | Distance (in) | RPM | Hood (deg) | Made / 20 |
 |----------|---------------|-----|------------|-----------|
