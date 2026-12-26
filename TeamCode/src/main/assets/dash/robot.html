@@ -112,10 +112,10 @@ td:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabul
       <div class="bar">
         <button id="apply" disabled>Apply</button>
         <button id="undo" disabled>Undo edits</button>
-        <button id="copy" disabled>Copy values</button>
+        <button id="copy" disabled>Copy Settings.kt</button>
         <span id="saved" role="status"></span>
       </div>
-      <textarea id="copybox" aria-label="Values to paste into Settings.kt" readonly hidden></textarea>
+      <textarea id="copybox" aria-label="Full contents for Settings.kt" readonly hidden></textarea>
     </section>
   </div>
   <div class="col">
@@ -157,11 +157,26 @@ const GROUPS = {
     liftPos: ['Lifted', '', 0, 1], lowerPos: ['Lowered', '', 0, 1], zeroPos: ['Zero (tester)', '', 0, 1] } },
   Feeding: { object: 'FeedingSettings', note: 'Next button press', items: {
     intakePower: ['Intake power', '', 0, 1], indexerPower: ['Indexer power', '', 0, 1] } },
-  Auto: { object: 'AutoSettings', note: 'Next Init', items: {
-    spinUpTimeoutMs: ['Max spin-up wait', 'ms', 0, 10000], feedMs: ['Feeding time', 'ms', 0, 10000] } },
   Aim: { object: 'AimSettings', note: 'Works right away while B is held', items: {
     gain: ['Gain', '', 0, 0.05], minPower: ['Min turn power', '', 0, 0.5], maxPower: ['Max turn power', '', 0, 1],
-    tolerancePx: ['On target within', 'px', 0, 50] } }
+    tolerancePx: ['On target within', 'px', 0, 50] } },
+  Auto: { object: 'AutoSettings', note: 'Next Init', items: {
+    spinUpTimeoutMs: ['Max spin-up wait', 'ms', 0, 10000], feedMs: ['Feeding time', 'ms', 0, 10000] } }
+};
+// For "Copy Settings.kt": must match the comments in Settings.kt, or copying drops them
+const FILE_TOP = `package org.firstinspires.ftc.teamcode.core
+
+import com.acmerobotics.dashboard.config.Config
+
+// Every number here can be changed live from http://192.168.43.1:8080/dash/robot.html
+// Changes are lost when the Robot Controller app restarts, so paste the good ones back here.
+`;
+const COMMENTS = {
+  'Shooter.readyRpm': 'counts as up to speed when within this many RPM',
+  'Unloader.zeroPos': 'Flower Unloader Test only: where A holds the servos',
+  'Aim.gain': 'turn power per pixel off target',
+  'Aim.minPower': 'just enough to start the robot turning',
+  'Auto.spinUpTimeoutMs': 'shoots anyway after this long'
 };
 const FIELD = 141.5, GRAPH_MS = 20000;
 const host = new URLSearchParams(location.search).get('host') || location.hostname || '192.168.43.1';
@@ -363,20 +378,20 @@ $('apply').onclick = apply;
 $('undo').onclick = () => { draft.clear(); $('saved').textContent = ''; for (const id of rows.keys()) showRow(id); showButtons(); };
 
 $('copy').onclick = async () => {
-  let out = '', last = '';
+  let out = FILE_TOP, last = '';
   for (const id of rows.keys()) {
     const [g, k] = id.split('.'), v = variable(id);
-    if (g !== last) { out += (last ? '}\n\n' : '') + 'object ' + (GROUPS[g]?.object || g) + ' {\n'; last = g; }
+    if (g !== last) { out += (last ? '}\n' : '') + '\n@Config("' + g + '")\nobject ' + (GROUPS[g]?.object || g + 'Settings') + ' {\n'; last = g; }
     let t = v.__type === 'string' ? JSON.stringify(v.__value) : format(v.__value);
     if (v.__type === 'double' && !t.includes('.')) t += '.0';
-    out += '    @Volatile @JvmField var ' + k + ' = ' + t + '\n';
+    out += '    @Volatile @JvmField var ' + k + ' = ' + t + (COMMENTS[id] ? ' // ' + COMMENTS[id] : '') + '\n';
   }
   out += '}\n';
   const box = $('copybox');
   box.hidden = false; box.value = out; box.select();
   let ok = false;
   try { ok = document.execCommand('copy'); } catch {}
-  $('saved').textContent = (ok ? 'Copied the values on the robot.' : 'Select the text below and copy it.') + ' Paste them into Settings.kt.';
+  $('saved').textContent = (ok ? 'Copied a full Settings.kt with the values on the robot.' : 'Select the text below and copy it.') + ' Replace everything in Settings.kt with it.';
 };
 
 // ---------- telemetry ----------

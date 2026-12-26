@@ -17,7 +17,7 @@
 ## Rules
 - Nothing is sent until Apply is pressed. Blank, non-number or out-of-range values are refused, and nothing in that batch is sent.
 - The robot also limits servo positions to 0..1, powers to 0..1 and RPM to 0..6000.
-- Values last until the Robot Controller app restarts. Copy values gives lines to paste into `Settings.kt`.
+- Values last until the Robot Controller app restarts. Copy Settings.kt gives a full file to replace `Settings.kt` with.
 - If the connection drops, the page says so, greys out old data and reconnects by itself.
 - Shooter values act right away. Gate, unloader, hood and feeding act on the next button press. Auto values are read at INIT.
 
