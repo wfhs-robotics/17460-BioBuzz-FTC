@@ -44,29 +44,29 @@ class ShotTuner(val robot: MyRobot) : NextOpMode(robot) {
         robot.gate.close().schedule()
         robot.turretHood.setTargetAngle(HoodSettings.teleopAngle)
 
-        val pad = CommandGamepad(gamepad1)
+        val driver = CommandGamepad(gamepad1)
 
         // Same buttons as the operator in MainTeleOp
-        pad.a.onTrue(instant {
+        driver.a.onTrue(instant {
             shooterOn = true
             robot.shooter.setTargetSpeed(search.rpm)
         })
-        pad.b.onTrue(instant {
+        driver.b.onTrue(instant {
             shooterOn = false
             robot.shooter.setTargetSpeed(0.0)
         })
-        pad.rightBumper.onTrue(parallel(robot.intake.intake(), robot.indexer.feed()))
-        pad.rightBumper.onFalse(parallel(robot.intake.stop(), robot.indexer.stop()))
-        pad.x.onTrue(parallel(robot.indexer.feed(), robot.intake.intake(), robot.gate.open()))
-        pad.x.onFalse(parallel(robot.indexer.stop(), robot.intake.stop(), robot.gate.close()))
-        pad.dpadUp.onTrue(instant { changeHood(HoodSettings.stepDegrees) })
-        pad.dpadDown.onTrue(instant { changeHood(-HoodSettings.stepDegrees) })
+        driver.rightBumper.onTrue(parallel(robot.intake.intake(), robot.indexer.feed()))
+        driver.rightBumper.onFalse(parallel(robot.intake.stop(), robot.indexer.stop()))
+        driver.x.onTrue(parallel(robot.indexer.feed(), robot.intake.intake(), robot.gate.open()))
+        driver.x.onFalse(parallel(robot.indexer.stop(), robot.intake.stop(), robot.gate.close()))
+        driver.dpadUp.onTrue(instant { changeHood(HoodSettings.stepDegrees) })
+        driver.dpadDown.onTrue(instant { changeHood(-HoodSettings.stepDegrees) })
 
         // How the last shot went
-        pad.dpadLeft.onTrue(instant { search.short(); applyRpm() })
-        pad.dpadRight.onTrue(instant { search.long(); applyRpm() })
-        pad.y.onTrue(instant { search.made() })
-        pad.leftBumper.onTrue(instant { save() })
+        driver.dpadLeft.onTrue(instant { search.short(); applyRpm() })
+        driver.dpadRight.onTrue(instant { search.long(); applyRpm() })
+        driver.y.onTrue(instant { search.made() })
+        driver.leftBumper.onTrue(instant { save() })
 
         Trigger { robot.shooter.atSpeed }.debounce(0.15).onTrue(instant { gamepad1.rumble(300) })
     }
