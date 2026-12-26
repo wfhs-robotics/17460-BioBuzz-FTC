@@ -161,7 +161,9 @@ const GROUPS = {
     gain: ['Gain', '', 0, 0.05], minPower: ['Min turn power', '', 0, 0.5], maxPower: ['Max turn power', '', 0, 1],
     tolerancePx: ['On target within', 'px', 0, 50] } },
   Auto: { object: 'AutoSettings', note: 'Next Init', items: {
-    spinUpTimeoutMs: ['Max spin-up wait', 'ms', 0, 10000], feedMs: ['Feeding time', 'ms', 0, 10000] } }
+    spinUpTimeoutMs: ['Max spin-up wait', 'ms', 0, 10000], feedMs: ['Feeding time', 'ms', 0, 10000] } },
+  Camera: { object: 'CameraSettings', note: 'Works right away in Shot Tuner', items: {
+    focalPx: ['Focal length', 'px', 0, 2000] } }
 };
 // For "Copy Settings.kt": must match the comments in Settings.kt, or copying drops them
 const FILE_TOP = `package org.firstinspires.ftc.teamcode.core
@@ -176,7 +178,8 @@ const COMMENTS = {
   'Unloader.zeroPos': 'Flower Unloader Test only: where A holds the servos',
   'Aim.gain': 'turn power per pixel off target',
   'Aim.minPower': 'just enough to start the robot turning',
-  'Auto.spinUpTimeoutMs': 'shoots anyway after this long'
+  'Auto.spinUpTimeoutMs': 'shoots anyway after this long',
+  'Camera.focalPx': 'measured distance (in) x Pixels Per Inch from Shot Tuner, 0 = not set'
 };
 const FIELD = 141.5, GRAPH_MS = 20000;
 const host = new URLSearchParams(location.search).get('host') || location.hostname || '192.168.43.1';

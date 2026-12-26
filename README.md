@@ -39,6 +39,7 @@ A goBILDA Pinpoint odometry computer tracks where the robot is on the field.
 | `MainTeleOp` | Driving in matches |
 | `Shooter Test & Tune` | Tuning the shooter speed |
 | `Flower Unloader Test` | Zeroing the flower unloader servos |
+| `Shot Tuner` | Finding the shooter speed for each distance from short, long and made shots |
 | `VisionTest` | Checking which tags the camera sees |
 
 Both autos follow the same plan:
@@ -108,7 +109,7 @@ We built our own web page for watching and adjusting the robot from a laptop. It
 - A live graph of the shooter's actual speed and target speed
 - A map showing where the robot is on the field
 - Live telemetry, battery voltage and flower unloader servo positions
-- Settings for the shooter, hood, gate, flower unloader, feeding, aim assist and autos, which we can change without uploading code again
+- Settings for the shooter, hood, gate, flower unloader, feeding, aim assist, autos and camera, which we can change without uploading code again
 - Buttons to choose, start and stop programs
 
 The page checks each number before sending it, and the robot also limits speeds, powers and servo positions to safe ranges. Changes are lost when the Robot Controller app restarts, so we copy the good values into [Settings.kt](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/core/Settings.kt).

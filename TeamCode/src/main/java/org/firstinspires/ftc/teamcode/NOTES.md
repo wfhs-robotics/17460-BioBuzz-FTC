@@ -5,7 +5,8 @@
 - [ ] Check "Shooter Ready" vibrates at speed
 - [ ] Watch the auto's cross-field drive, it now goes backward
 - [ ] Run Pinpoint Tuner, then Foresight Tuner
-- [ ] Measure shot settings at 2-3 distances
+- [ ] Set Camera focal length: in Shot Tuner, measured camera-to-tags distance (in) x Pixels Per Inch
+- [ ] Measure shot settings at 4-5 distances with Shot Tuner (saves to /sdcard/FIRST/shots.csv)
 - [ ] Position reset button
 - [ ] Stop after 4 balls (needs a sensor)
 

@@ -53,3 +53,8 @@ object AutoSettings {
     @Volatile @JvmField var spinUpTimeoutMs = 2000.0 // shoots anyway after this long
     @Volatile @JvmField var feedMs = 3200.0
 }
+
+@Config("Camera")
+object CameraSettings {
+    @Volatile @JvmField var focalPx = 0.0 // measured distance (in) x Pixels Per Inch from Shot Tuner, 0 = not set
+}

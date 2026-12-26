@@ -8,6 +8,7 @@ import dev.nextftc.robot.Mechanism
 import org.firstinspires.ftc.teamcode.core.Config
 import org.firstinspires.ftc.teamcode.core.Dimensions
 import org.firstinspires.ftc.teamcode.core.PoseManager
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 enum class HiveSide { AUDIENCE, SCORING }
@@ -39,6 +40,10 @@ class HiveManager : Mechanism {
     var rawHuskyIds: List<Int> = emptyList()
         private set
 
+    /** How big the hive looks: bigger is closer. Uses whichever hive side shows the most tags, null if none. */
+    var hivePixelsPerInch: Double? = null
+        private set
+
     private var algorithmSelected = false
 
     fun updateVision() {
@@ -55,6 +60,7 @@ class HiveManager : Mechanism {
         rawHuskyIds = blocks.map { it.id }
         visibleTagIds = blocks.mapNotNull { toTagId(it.id) }
         targetVisible = targetBlocks.isNotEmpty()
+        hivePixelsPerInch = measurePixelsPerInch(blocks)
 
         if (targetVisible) {
 
@@ -72,6 +78,20 @@ class HiveManager : Mechanism {
             targetHorizontalPixelOffset = 0
             targetVerticalPixelOffset = 0
         }
+    }
+
+    private fun measurePixelsPerInch(blocks: List<HuskyLens.Block>): Double? {
+        val tags = blocks.mapNotNull { block -> toTagId(block.id)?.let { it - FIRST_HIVE_TAG to block } }
+        val side = tags.groupBy { (index, _) -> index / TAG_OFFSETS_INCHES.size }.values.maxByOrNull { it.size }
+            ?: return null
+        val (leftIndex, left) = side.minByOrNull { it.first }!!
+        val (rightIndex, right) = side.maxByOrNull { it.first }!!
+        val inches = TAG_OFFSETS_INCHES[rightIndex % TAG_OFFSETS_INCHES.size] -
+            TAG_OFFSETS_INCHES[leftIndex % TAG_OFFSETS_INCHES.size]
+        // The gap between tags is wider than one tag, so it is more accurate when two or more are visible
+        val measured = if (inches > 0.0) abs(right.x - left.x) / inches
+            else side.map { it.second.width }.average() / TAG_SIZE_INCHES
+        return measured.takeIf { it > 0.0 }
     }
 
     val visibleSide: HiveSide?
