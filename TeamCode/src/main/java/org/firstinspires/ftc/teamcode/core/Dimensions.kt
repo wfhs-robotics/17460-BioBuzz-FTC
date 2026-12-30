@@ -7,11 +7,12 @@ object Dimensions {
     const val fieldCenter = fieldLength / 2.0 // 70.75 inches
 
     // Robot (Inches)
-    const val robotWidth = 15.0
-    const val robotLength = 18.0
+    const val robotWidth = 13.5
+    const val robotLength = 17.0 // before the front extends
+    const val robotLengthExtended = 20.0 // the front stays extended all match
     const val robotWidthCenter = robotWidth / 2.0
-    const val robotLengthCenterBack = robotLength / 2.0
-    const val robotLengthCenterIntake = robotLength - robotLengthCenterBack
+    const val robotLengthCenterBack = 2.75 + 10.5 / 2.0 // back edge to back axle + half the axle spacing
+    const val robotLengthCenterIntake = robotLengthExtended - robotLengthCenterBack
 
     // Flower (Inches)
     const val flowerLength = 5.9

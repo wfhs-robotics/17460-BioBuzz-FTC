@@ -503,10 +503,11 @@ function drawField() {
   $('pose').textContent = pose ? 'x ' + pose.x.toFixed(1) + '   y ' + pose.y.toFixed(1) + '   ' + (Math.round(pose.h) % 360) + '°' : 'No position yet';
   if (!pose) return;
   g.save(); g.translate(X(pose.x), Y(pose.y)); g.rotate(-pose.h * Math.PI / 180);
-  const L = X(18), W = X(15);
-  g.fillStyle = color('--honey'); g.strokeStyle = '#000'; g.lineWidth = 7; g.strokeRect(-L / 2, -W / 2, L, W);
-  g.fillRect(-L / 2, -W / 2, L, W);
-  g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(-L / 2, -W / 2, L, W);
+  // Same sizes as Dimensions.kt: the extended front reaches further from the center than the back
+  const back = X(8), L = X(20), W = X(13.5);
+  g.fillStyle = color('--honey'); g.strokeStyle = '#000'; g.lineWidth = 7; g.strokeRect(-back, -W / 2, L, W);
+  g.fillRect(-back, -W / 2, L, W);
+  g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(-back, -W / 2, L, W);
   // Arrow points out the front
   g.fillStyle = '#000'; g.beginPath(); g.moveTo(L * .38, 0); g.lineTo(-L * .22, -W * .32); g.lineTo(-L * .08, 0); g.lineTo(-L * .22, W * .32); g.fill();
   g.restore();

@@ -32,10 +32,10 @@ class FarBlueAuto(val robot: MyRobot) : NextOpMode(robot) {
     private val panel = panelFor(telemetry)
 
     // Poses
-    private val start = poseFactory.of(84.0, 132.5, 270.0)
+    private val start = poseFactory.of(84.0, 133.5, 270.0)
     private val startShootPose = poseFactory.of(84.0, 130.0, 270.0)
     private val startIntakePose = poseFactory.of(90.0, 133.0, 0.0)
-    private val endIntakePose = poseFactory.of(130.5, 133.0, 0.0)
+    private val endIntakePose = poseFactory.of(127.5, 133.0, 0.0)
     private val startCrossPose = poseFactory.of(117.0, 127.0, 0.0)
     // Already facing the final shot, so the robot doesn't have to spin around on the way to it
     private val endCrossPose = poseFactory.of(117.0, 32.0, 90.0)

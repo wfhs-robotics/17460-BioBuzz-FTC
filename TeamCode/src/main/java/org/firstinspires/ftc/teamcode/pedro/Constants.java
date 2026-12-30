@@ -48,43 +48,31 @@ public class Constants {
                         GoBildaPinpointDriver.EncoderDirection.REVERSED);
             });
 
-    public static ForesightConfig foresightConfig =
-            new ForesightConfig(c -> {
-                c.velocityConstraint.set(0.1);
+    public static ForesightConfig foresightConfig = new ForesightConfig(
+            c -> {
+                Controller primaryTranslationalForward = Controller.proportional(0.2963550619022596);
+                Controller secondaryTranslationalForward = Controller.proportional(0.10949527661978914);
+                Controller primaryTranslationalLateral = Controller.proportional(0.6522461292337798);
+                Controller secondaryTranslationalLateral = Controller.proportional(0.24098751641432625);
 
-                Controller primaryForward = Controller.proportional(0.3);
-                Controller secondaryForward = Controller.proportional(0.1);
-                Controller primaryStrafe = Controller.proportional(0.3);
-                Controller secondaryStrafe = Controller.proportional(0.1);
+                c.forwardTranslational.set(Controller.piecewise(secondaryTranslationalForward).put(2.5, primaryTranslationalForward));
+                c.strafeTranslational.set(Controller.piecewise(secondaryTranslationalLateral).put(2.5, primaryTranslationalLateral));
 
-                c.forwardTranslational.set(
-                        Controller.piecewise(secondaryForward)
-                                .put(2.5, primaryForward));
+                c.coast.set(Controller.proportionalFeedforward(0.01925113159905298));
+                c.brake.set(Controller.proportionalFeedforward(0.01636346185919503));
 
-                c.strafeTranslational.set(
-                        Controller.piecewise(secondaryStrafe)
-                                .put(2.5, primaryStrafe));
+                c.headingFeedback.set(Controller.proportional(4.3814485014781175));
+                c.headingBrakeCoefficients.set(Vector2D.cartesian(0.06903681303703182, 0.004941787499266946));
 
-                // These are placeholders, not tuned robot values.
-                c.coast.set(Controller.proportionalFeedforward(0.01));
-                c.brake.set(Controller.proportionalFeedforward(0.01));
-                c.headingFeedback.set(Controller.proportional(5.0));
+                c.linearBrakeCoefficients.set(Matrix.diag(0.12577086134869392, 0.06279373796581715));
+                c.quadraticBrakeCoefficients.set(Matrix.diag(1.1706257318887341E-4, 0.0017086589936612172));
 
-                c.headingBrakeCoefficients.set(
-                        Vector2D.cartesian(0.05, 0.006));
-
-                c.linearBrakeCoefficients.set(
-                        Matrix.diag(0.1, 0.1));
-
-                c.quadraticBrakeCoefficients.set(
-                        Matrix.diag(0.001, 0.001));
-
-                c.maxAchievableForwardVelocity.set(40.0);
-                c.maxAchievableStrafeVelocity.set(30.0);
-                c.naturalForwardDeceleration.set(30.0);
-                c.naturalStrafeDeceleration.set(30.0);
-            });
-
+                c.maxAchievableForwardVelocity.set(59.02881380556433);
+                c.maxAchievableStrafeVelocity.set(47.60720438669065);
+                c.naturalForwardDeceleration.set(41.59501337130688);
+                c.naturalStrafeDeceleration.set(69.65954808152156);
+            }
+    );
     public static Follower create(HardwareMap h) {
         return new Follower(
                 new PinpointLocalizer(h, localizerConfig),

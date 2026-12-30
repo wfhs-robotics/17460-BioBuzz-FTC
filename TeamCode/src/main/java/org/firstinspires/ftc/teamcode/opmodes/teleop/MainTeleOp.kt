@@ -48,8 +48,8 @@ class MainTeleOp(val robot: MyRobot) : NextOpMode(robot) {
     }
 
     private val poseFactory = PoseFactory.degrees()
-    private val farBlueStartPose = poseFactory.of(84.0, 132.5, 270.0)
-    private val farRedStartPose = poseFactory.of(57.5, 9.0, 90.0)
+    private val farBlueStartPose = poseFactory.of(84.0, 133.5, 270.0)
+    private val farRedStartPose = poseFactory.of(57.5, 8.0, 90.0)
     private var awayFromDriver = 0.0
 
     private var drivingToHive = false
